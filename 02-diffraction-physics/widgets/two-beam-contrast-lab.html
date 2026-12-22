@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two-Beam Contrast Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+#img{aspect-ratio:4/3;cursor:crosshair;touch-action:none}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>Two-beam contrast lab</h1>
+<p>With only the direct beam and one diffracted beam g strong, intensity swings between them as the electrons go deeper. Thickness fringes and bend contours are that swing, seen across a wedge and a bent foil.</p>
+</header>
+<main>
+<div class="scr"><canvas id="img" aria-label="Simulated image of a bent wedge, click to pick thickness and excitation error"></canvas><div class="cap" id="imgcap">Bright-field image of a bent wedge</div><div class="cap2">← s negative · tilt across · s positive →</div></div>
+<div class="side">
+ <div class="plot"><h3>Rocking curve at this thickness</h3><canvas id="rock"></canvas></div>
+ <div class="plot"><h3>Intensity with depth at this s (Pendellösung)</h3><canvas id="thk"></canvas></div>
+</div>
+<div class="ctl">
+ <div class="row">
+  <label for="ref"><span>Reflection and ξ<sub>g</sub></span></label><select id="ref"></select>
+  <label for="kv">Voltage (kV)</label><select id="kv"><option>100</option><option selected>200</option><option>300</option></select>
+  <label for="abs"><span>Anomalous absorption ξ′<sub>g</sub>/ξ<sub>g</sub></span></label><select id="abs"><option value="0">Off (no absorption)</option><option value="20">20</option><option value="10" selected>10 (typical)</option><option value="5">5 (strong)</option></select>
+  <span style="font-size:14px;font-weight:500">Image</span>
+  <div class="seg"><button id="bf" aria-pressed="true">Bright field</button><button id="df" aria-pressed="false">Dark field</button></div>
+ </div>
+ <div class="row">
+  <label for="t">Thickness t <output id="to"></output></label><input type="range" id="t" min="0" max="300" step="0.5" value="85">
+  <label for="s">Excitation error s <output id="so"></output></label><input type="range" id="s" min="-0.08" max="0.08" step="0.0005" value="0">
+  <div class="seg"><button id="s0">s = 0</button><button id="sp">s slightly positive</button></div>
+ </div>
+ <div class="row">
+  <div class="big"><div id="ibf">–<span>Bright field</span></div><div id="idf">–<span>Dark field</span></div></div>
+  <dl class="read" id="read"></dl>
+ </div>
+</div>
+</main>
+<section class="notes">
+<div><h2>Extinction distance</h2><p>At s = 0 the intensity passes fully to g and back every ξ<sub>g</sub>. Strong reflections from heavy atoms have short ξ<sub>g</sub>, which is why gold fringes are packed tighter than aluminium ones.</p></div>
+<div><h2>Effective extinction distance</h2><p>Tilt away from Bragg and the swing gets faster and weaker: ξ<sub>eff</sub> = 1/√(s² + 1/ξ<sub>g</sub>²). That is why defects are imaged at small positive s, where background is low and contrast sharp.</p></div>
+<div><h2>Absorption</h2><p>Turn absorption on and fringes fade with depth, BF and DF stop being complementary, and the rocking curve becomes asymmetric in BF: transmission is higher at positive s (anomalous transmission, the electron counterpart of the Borrmann effect).</p></div>
+</section>
+<footer>Two-beam Howie–Whelan equations integrated numerically, with mean absorption set equal to anomalous absorption. ξ<sub>g</sub> are the standard 100 kV two-beam values (Hirsch et al., Electron Microscopy of Thin Crystals; Edington), scaled to other voltages in proportion to electron velocity. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+// ξg at 100 kV (two-beam values tabulated by Hirsch et al. and Edington)
+const REF0=[
+ ['Al',0.405,[1,1,1],56.3],['Al',0.405,[2,0,0],68.5],['Al',0.405,[2,2,0],114.4],
+ ['Cu',0.3615,[1,1,1],28.6],['Cu',0.3615,[2,0,0],32.6],['Cu',0.3615,[2,2,0],47.3],
+ ['Au',0.4078,[1,1,1],18.3],['Au',0.4078,[2,0,0],20.2],['Au',0.4078,[2,2,0],27.8],
+ ['Si',0.5431,[1,1,1],60.2],['Si',0.5431,[2,2,0],75.7],['Si',0.5431,[4,0,0],126.8],
+ ['α-Fe',0.2866,[1,1,0],28.6],['α-Fe',0.2866,[2,0,0],41.2],['α-Fe',0.2866,[2,1,1],50.3]];
+// ξg scales with electron velocity v (relativistic mass in the scattering factor cancels λ's momentum dependence)
+const beta=kv=>{const g=1+kv/510.999;return Math.sqrt(1-1/(g*g))};
+let REF=[];
+function setRefs(){const f=beta(+$('kv').value)/beta(100),sel=$('ref').value||'0';REF=REF0.map(r=>[r[0],r[1],r[2],+(r[3]*f).toFixed(1)]);
+ $('ref').innerHTML=REF.map((r,i)=>`<option value="${i}">${r[0]} ${r[2].join('')}, ξg ${r[3]} nm</option>`).join('');$('ref').value=sel;cacheKey=''}
+const TMAX=300,DZ=0.5,NZ=TMAX/DZ;
+// integrate Howie–Whelan; returns Float32Array pairs [Ibf,Idf] at each depth step 0..NZ
+function hw(s,xg,A,out){
+ const ia=A>0?Math.PI/(A*xg):0,cr=-ia,ci=Math.PI/xg,a=-ia,br=-ia,bi=2*Math.PI*s;
+ let p0r=1,p0i=0,pgr=0,pgi=0;
+ const f=(x0r,x0i,xgr,xgi,o)=>{o[0]=a*x0r+cr*xgr-ci*xgi;o[1]=a*x0i+cr*xgi+ci*xgr;o[2]=cr*x0r-ci*x0i+br*xgr-bi*xgi;o[3]=cr*x0i+ci*x0r+br*xgi+bi*xgr};
+ const k1=[0,0,0,0],k2=[0,0,0,0],k3=[0,0,0,0],k4=[0,0,0,0],h=DZ;
+ out[0]=1;out[1]=0;
+ for(let n=1;n<=NZ;n++){
+  f(p0r,p0i,pgr,pgi,k1);
+  f(p0r+h/2*k1[0],p0i+h/2*k1[1],pgr+h/2*k1[2],pgi+h/2*k1[3],k2);
+  f(p0r+h/2*k2[0],p0i+h/2*k2[1],pgr+h/2*k2[2],pgi+h/2*k2[3],k3);
+  f(p0r+h*k3[0],p0i+h*k3[1],pgr+h*k3[2],pgi+h*k3[3],k4);
+  p0r+=h/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]);p0i+=h/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1]);
+  pgr+=h/6*(k1[2]+2*k2[2]+2*k3[2]+k4[2]);pgi+=h/6*(k1[3]+2*k2[3]+2*k3[3]+k4[3]);
+  out[2*n]=p0r*p0r+p0i*p0i;out[2*n+1]=pgr*pgr+pgi*pgi;
+ }
+ return out;
+}
+const SMAX=0.08,NS=241;let cacheKey='',cols=[];
+setRefs();$('kv').addEventListener('input',setRefs);
+function compute(){
+ const r=REF[+$('ref').value],A=+$('abs').value,k=$('ref').value+'|'+A+'|'+$('kv').value;if(k===cacheKey)return;cacheKey=k;
+ cols=[];for(let i=0;i<NS;i++){const s=-SMAX+2*SMAX*i/(NS-1);cols.push(hw(s,r[3],A,new Float32Array(2*(NZ+1))))}
+}
+let mode='bf';
+const img=$('img'),ix=img.getContext('2d'),off=document.createElement('canvas');off.width=NS;off.height=NZ+1;const ox=off.getContext('2d');
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);return d}
+function css(v){return getComputedStyle(document.body).getPropertyValue(v).trim()||'#888'}
+function plot(cv,xs,series,xl,mark,xr){
+ const d=fit(cv),W=cv.width,H=cv.height,x=cv.getContext('2d'),L=40*d,B=28*d,T=8*d,R=10*d;
+ const ink=getComputedStyle(document.body).color,mut=getComputedStyle($('read')).color;
+ x.clearRect(0,0,W,H);x.font=`${12*d}px Inter,sans-serif`;x.fillStyle=ink;x.strokeStyle='rgba(128,128,128,.35)';x.lineWidth=1*d;
+ const X=v=>L+(v-xr[0])/(xr[1]-xr[0])*(W-L-R),Y=v=>T+(1-v)*(H-T-B);
+ for(const g of[0,.5,1]){x.beginPath();x.moveTo(L,Y(g));x.lineTo(W-R,Y(g));x.stroke();x.textAlign='right';x.fillText(g.toFixed(1),L-6*d,Y(g)+4*d)}
+ x.textAlign='center';x.fillText(xl,(L+W-R)/2,H-6*d);
+ x.textAlign='left';x.fillText(xr[0],L,H-6*d);x.textAlign='right';x.fillText(xr[1],W-R,H-6*d);
+ for(const s of series){x.strokeStyle=s.c;x.lineWidth=2*d;x.beginPath();s.y.forEach((v,i)=>{const px=X(xs[i]),py=Y(Math.min(1,v));i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+  x.fillStyle=s.c;x.textAlign='right';x.fillText(s.n,W-R-4*d,T+14*d+(s.o||0)*16*d)}
+ x.strokeStyle=ink;x.setLineDash([4*d,4*d]);x.lineWidth=1*d;x.beginPath();x.moveTo(X(mark),T);x.lineTo(X(mark),H-B);x.stroke();x.setLineDash([]);
+}
+function draw(){
+ compute();
+ const r=REF[+$('ref').value],xg=r[3],t=+$('t').value,s=+$('s').value,A=+$('abs').value;
+ // image
+ const id=ox.createImageData(NS,NZ+1),k=mode==='bf'?0:1;
+ for(let i=0;i<NS;i++){const c=cols[i];for(let n=0;n<=NZ;n++){const v=Math.min(1,c[2*n+k]);const g=Math.round(255*Math.pow(v,.8)),p=4*(n*NS+i);id.data[p]=g;id.data[p+1]=g;id.data[p+2]=g;id.data[p+3]=255}}
+ ox.putImageData(id,0,0);
+ const d=fit(img),W=img.width,H=img.height;ix.imageSmoothingEnabled=true;ix.drawImage(off,0,0,W,H);
+ const px=(s+SMAX)/(2*SMAX)*W,py=t/TMAX*H;
+ ix.strokeStyle='#ff4f8b';ix.lineWidth=2*d;ix.beginPath();ix.arc(px,py,9*d,0,7);ix.moveTo(px-16*d,py);ix.lineTo(px-9*d,py);ix.moveTo(px+9*d,py);ix.lineTo(px+16*d,py);ix.stroke();
+ ix.fillStyle='rgba(255,255,255,.9)';ix.font=`${12*d}px Inter,sans-serif`;ix.textAlign='left';
+ for(let tt=50;tt<TMAX;tt+=50){const y=tt/TMAX*H;ix.fillRect(0,y,8*d,1.5*d);ix.fillText(tt+' nm',12*d,y+4*d)}
+ $('imgcap').textContent=(mode==='bf'?'Bright-field':'Dark-field')+' image of a bent wedge · thickness grows downward';
+ // curves
+ const n=Math.round(t/DZ),xs=[],bf=[],df=[];
+ for(let i=0;i<NS;i++){xs.push(-SMAX+2*SMAX*i/(NS-1));bf.push(cols[i][2*n]);df.push(cols[i][2*n+1])}
+ const acc=getComputedStyle($('to')).color;
+ plot($('rock'),xs,[{y:bf,c:acc,n:'BF'},{y:df,c:'#e0447f',n:'DF',o:1}],'s (nm⁻¹)',s,[-SMAX,SMAX]);
+ const c=hw(s,xg,A,new Float32Array(2*(NZ+1))),ts=[],b2=[],d2=[];
+ for(let m=0;m<=NZ;m+=2){ts.push(m*DZ);b2.push(c[2*m]);d2.push(c[2*m+1])}
+ plot($('thk'),ts,[{y:b2,c:acc,n:'BF'},{y:d2,c:'#e0447f',n:'DF',o:1}],'t (nm)',t,[0,TMAX]);
+ // readouts
+ const gmag=Math.hypot(...r[2])/r[1],seff=Math.sqrt(s*s+1/(xg*xg));
+ $('ibf').firstChild.nodeValue=c[2*n].toFixed(3);$('idf').firstChild.nodeValue=c[2*n+1].toFixed(3);
+ const rows=[['w = sξg',(s*xg).toFixed(2)],['ξeff',(1/seff).toFixed(1)+' nm'],['t / ξg',(t/xg).toFixed(2)],['Tilt from Bragg',(s/gmag*1000).toFixed(2)+' mrad'],['g',`${r[2].join('')} · d = ${(1/gmag).toFixed(4)} nm`]];
+ $('read').innerHTML=rows.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('');
+ $('to').textContent=t.toFixed(1)+' nm';$('so').textContent=(s>=0?'+':'')+s.toFixed(4)+' nm⁻¹';
+}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',req));
+const setMode=m=>{mode=m;$('bf').setAttribute('aria-pressed',m==='bf');$('df').setAttribute('aria-pressed',m==='df');req()};
+$('bf').addEventListener('click',()=>setMode('bf'));$('df').addEventListener('click',()=>setMode('df'));
+$('s0').addEventListener('click',()=>{$('s').value=0;req()});
+$('sp').addEventListener('click',()=>{const xg=REF[+$('ref').value][3];$('s').value=(1/xg).toFixed(4);req()});
+let drag=false;
+const pick=e=>{const r=img.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+ $('s').value=Math.max(-SMAX,Math.min(SMAX,-SMAX+2*SMAX*fx)).toFixed(4);$('t').value=Math.max(0,Math.min(TMAX,fy*TMAX)).toFixed(1);req()};
+img.addEventListener('pointerdown',e=>{drag=true;img.setPointerCapture(e.pointerId);pick(e)});
+img.addEventListener('pointermove',e=>{if(drag)pick(e)});img.addEventListener('pointerup',()=>drag=false);
+const ro=new ResizeObserver(req);ro.observe(img);ro.observe($('rock'));
+req();
+}
+</script>
+</body>
+</html>

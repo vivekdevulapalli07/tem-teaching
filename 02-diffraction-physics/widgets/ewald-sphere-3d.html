@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ewald Sphere in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff);--scr:#0a0f0d;--ph:#dcf46e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:var(--scr);border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+#pat{aspect-ratio:1}
+#side{height:300px}
+.cap{position:absolute;left:14px;top:10px;color:#cfd8d3;font-size:13px;pointer-events:none}
+.cap2{position:absolute;right:14px;bottom:10px;color:#9fb0a8;font-size:13px;pointer-events:none;text-align:right}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:14px;align-content:start}
+.row{display:grid;gap:4px}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;border-top:1px solid var(--line);padding-top:12px}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.full{grid-column:1/-1}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>Ewald sphere in 3D</h1>
+<p>The diffraction pattern is the set of reciprocal lattice points that the Ewald sphere passes close to. Tilt the crystal and watch spots light up and fade as the sphere sweeps through the relrods.</p>
+</header>
+<main>
+<div class="scr"><canvas id="pat"></canvas><div class="cap" id="patcap">Diffraction pattern</div><div class="cap2" id="hov">Hover a spot for its indices</div></div>
+<div class="ctl">
+ <div class="two">
+  <div class="row"><label for="mat">Crystal</label><select id="mat"><option value="Al">Al (fcc)</option><option value="Cu">Cu (fcc)</option><option value="Au">Au (fcc)</option><option value="Si">Si (diamond)</option><option value="Fe">α-Fe (bcc)</option></select></div>
+  <div class="row"><label for="zone">Zone axis</label><select id="zone"><option value="0,0,1">[001]</option><option value="0,1,1">[011]</option><option value="1,1,1">[111]</option><option value="1,1,2">[112]</option><option value="0,1,3">[013]</option></select></div>
+ </div>
+ <div class="two">
+  <div class="row"><label for="kv">Voltage</label><select id="kv"><option>80</option><option>120</option><option selected>200</option><option>300</option></select></div>
+  <div class="row"><label for="t">Thickness <output id="to"></output></label><input type="range" id="t" min="5" max="200" step="1" value="40"></div>
+ </div>
+ <div class="row"><label for="al">Tilt α (about x) <output id="alo"></output></label><input type="range" id="al" min="-8" max="8" step="0.02" value="1.2"></div>
+ <div class="row"><label for="be">Tilt β (about y) <output id="beo"></output></label><input type="range" id="be" min="-8" max="8" step="0.02" value="0.4"></div>
+ <div class="row"><label for="fov">Field of view <output id="fovo"></output></label><input type="range" id="fov" min="0.6" max="6" step="0.05" value="2"></div>
+ <div class="two">
+  <label class="chk"><input type="checkbox" id="laue" checked>Laue circle</label>
+  <label class="chk"><input type="checkbox" id="lab" checked>Index labels</label>
+ </div>
+ <div class="btns">
+  <button id="b0" class="p">Exact zone axis</button>
+  <button id="b1">Systematic row</button>
+  <button id="b2">Show HOLZ</button>
+ </div>
+ <dl class="read" id="read"></dl>
+</div>
+<div class="scr full"><canvas id="side"></canvas><div class="cap">Side view: reciprocal space cut through the beam (x–z plane)</div><div class="cap2" id="sidecap"></div></div>
+</main>
+<section class="notes" style="padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto">
+<div><h2>Why so many spots at once</h2><p>At 200 kV the sphere radius is about 40 Å⁻¹ while low-order g vectors are under 1 Å⁻¹, so the sphere is almost flat. A thin foil also stretches each lattice point into a relrod of length about 2/t, so many spots are excited together. Thicken the foil and the pattern thins out.</p></div>
+<div><h2>Excitation error s</h2><p>s is the distance from a reciprocal lattice point to the sphere along the beam. Spot intensity here follows the kinematical shape factor sin²(πts)/(πts)², with a schematic fall-off in atomic scattering at high g.</p></div>
+<div><h2>Laue circle and HOLZ</h2><p>Tilting moves the Laue circle (where the sphere cuts the zero-order layer) away from the centre, and the strong spots follow it. Widen the field of view to see higher-order Laue zone rings at radius √(2KH), where H is the spacing of reciprocal-lattice layers along the zone axis. In Å⁻¹ the ring grows with voltage; as a scattering angle, √(2H/K), it shrinks.</p></div>
+</section>
+<footer>Kinematical model with ideal cubic lattices and relative intensities only. Real zone-axis patterns are strongly dynamical, so spots there look brighter than shown, and kinematically forbidden spots such as Si 002 can appear by double diffraction. Tilts are applied as a double-tilt holder: β rotates with α. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const MAT={Al:{a:4.05,t:'fcc'},Cu:{a:3.615,t:'fcc'},Au:{a:4.078,t:'fcc'},Si:{a:5.431,t:'dia'},Fe:{a:2.866,t:'bcc'}};
+const md=(x,n)=>((x%n)+n)%n;
+function weight(h,k,l,t){
+ if(t==='fcc')return md(h,2)===md(k,2)&&md(k,2)===md(l,2)?1:0;
+ if(t==='bcc')return md(h+k+l,2)===0?1:0;
+ if(t==='dia'){if(!(md(h,2)===md(k,2)&&md(k,2)===md(l,2)))return 0;if(md(h,2)===1)return .5;return md(h+k+l,4)===0?1:0}
+ return 1;
+}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const nrm=a=>{const n=Math.hypot(...a);return a.map(x=>x/n)};
+const mul=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+function R0of(z){const e3=nrm(z);let ref=Math.abs(e3[2])>.99?[0,1,0]:[0,0,1];const e1=nrm(cross(ref,e3));const e2=cross(e3,e1);return[e1,e2,e3]}
+function Rt(a,b){const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);return mul([[1,0,0],[0,ca,-sa],[0,sa,ca]],[[cb,0,sb],[0,1,0],[-sb,0,cb]])}
+function lam(kv){const V=kv*1e3;return 12.2643/Math.sqrt(V*(1+0.97848e-6*V))}
+let G=[],gKey='';
+function build(m,fov){
+ const key=m+fov.toFixed(2);if(key===gKey)return;gKey=key;
+ const {a,t}=MAT[m],gm=fov*1.45,N=Math.ceil(gm*a)+1;G=[];
+ for(let h=-N;h<=N;h++)for(let k=-N;k<=N;k++)for(let l=-N;l<=N;l++){
+  if(!h&&!k&&!l)continue;const w=weight(h,k,l,t);if(!w)continue;
+  const g=Math.hypot(h,k,l)/a;if(g>gm)continue;
+  const f=Math.exp(-0.15*g*g);G.push({h,k,l,c:[h/a,k/a,l/a],g,w:w*f*f});
+ }
+}
+const pat=$('pat'),side=$('side'),px=pat.getContext('2d'),sx=side.getContext('2d');
+let spots=[],S={};
+function state(){
+ const z=$('zone').value.split(',').map(Number);
+ return{m:$('mat').value,z,kv:+$('kv').value,t:+$('t').value,al:+$('al').value,be:+$('be').value,fov:+$('fov').value,laue:$('laue').checked,lab:$('lab').checked};
+}
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);return d}
+const sinc2=x=>Math.abs(x)<1e-6?1:(Math.sin(x)/x)**2;
+function compute(){
+ S=state();build(S.m,S.fov);
+ const L=lam(S.kv),K=1/L,R0=R0of(S.z),Rtl=Rt(S.al*Math.PI/180,S.be*Math.PI/180),M=mul(Rtl,R0),tA=S.t*10;
+ spots=[];
+ for(const p of G){
+  const c=p.c,X=dot(M[0],c),Y=dot(M[1],c),Z=dot(M[2],c);
+  const s=-(2*K*Z+p.g*p.g)/(2*K);
+  const I=p.w*sinc2(Math.PI*tA*s);
+  spots.push({p,X,Y,Z,s,I});
+ }
+ return{L,K,M,Rtl};
+}
+function hkl(p){return p.h+' '+p.k+' '+p.l}
+function draw(){
+ const {L,K,M,Rtl}=compute();
+ // pattern
+ const d=fit(pat),W=pat.width,H=pat.height,cx=W/2,cy=H/2,sc=(W/2)/S.fov;
+ px.fillStyle='#0a0f0d';px.fillRect(0,0,W,H);
+ const gr=px.createRadialGradient(cx,cy,0,cx,cy,W*.5);gr.addColorStop(0,'rgba(220,244,110,.10)');gr.addColorStop(1,'rgba(220,244,110,0)');px.fillStyle=gr;px.fillRect(0,0,W,H);
+ if(S.laue){
+  const m=[Rtl[0][2],Rtl[1][2],Rtl[2][2]],c=[0,0,-K],cm=dot(c,m),cen=c.map((v,i)=>v-cm*m[i]),r=Math.sqrt(Math.max(0,K*K-cm*cm));
+  if(r*sc<W*20){px.strokeStyle='rgba(138,165,255,.8)';px.setLineDash([6*d,6*d]);px.lineWidth=1.5*d;px.beginPath();px.arc(cx+cen[0]*sc,cy-cen[1]*sc,r*sc,0,7);px.stroke();px.setLineDash([])}
+ }
+ const vis=[];
+ for(const q of spots){
+  if(q.I<3e-4)continue;const x=cx+q.X*sc,y=cy-q.Y*sc;if(x<-10||y<-10||x>W+10||y>H+10)continue;
+  const b=Math.max(0,Math.min(1,1+Math.log10(q.I)/3.5)),r=(1.2+7.5*b)*d;
+  px.fillStyle=`rgba(220,244,110,${.2+.8*b})`;px.beginPath();px.arc(x,y,r,0,7);px.fill();vis.push({q,x,y,r});
+ }
+ px.fillStyle='#fffbe6';px.beginPath();px.arc(cx,cy,11*d,0,7);px.fill();
+ if(S.lab){
+  px.font=`${12*d}px Inter,sans-serif`;px.fillStyle='rgba(230,236,232,.85)';px.textAlign='center';
+  const strong=vis.filter(v=>v.q.I>.02&&v.q.p.g<S.fov*.75).sort((a,b)=>a.q.p.g-b.q.p.g).slice(0,24);
+  for(const v of strong)px.fillText(hkl(v.q.p),v.x,v.y-v.r-4*d);
+ }
+ // scale bar 1 Å⁻¹
+ const bl=Math.min(1,S.fov*.5)*sc;px.strokeStyle='#cfd8d3';px.lineWidth=2*d;px.beginPath();px.moveTo(W-16*d-bl,H-40*d);px.lineTo(W-16*d,H-40*d);px.stroke();
+ px.fillStyle='#cfd8d3';px.font=`${12*d}px Inter,sans-serif`;px.textAlign='right';px.fillText((Math.min(1,S.fov*.5)).toFixed(2).replace(/\.?0+$/,'')+' Å⁻¹',W-16*d,H-46*d);
+ pat._vis=vis;
+ // side view
+ const d2=fit(side),W2=side.width,H2=side.height,cx2=W2/2,cy2=H2*.55,sxs=(W2/2)/S.fov;
+ const tilt=Math.acos(Math.min(1,Rtl[2][2]));
+ const zr=Math.max(1.4*S.fov*S.fov/(2*K),3/(S.t*10),S.fov*Math.sin(tilt)*1.3,.02);
+ const szs=(H2*.42)/zr;
+ sx.fillStyle='#0a0f0d';sx.fillRect(0,0,W2,H2);
+ sx.strokeStyle='rgba(255,255,255,.12)';sx.lineWidth=1*d2;sx.beginPath();sx.moveTo(0,cy2);sx.lineTo(W2,cy2);sx.moveTo(cx2,0);sx.lineTo(cx2,H2);sx.stroke();
+ const nf=[Rtl[0][2],Rtl[2][2]],rl=1/(S.t*10);
+ const a=MAT[S.m].a,slab=.35/a;
+ for(const q of spots){
+  if(Math.abs(q.Y)>slab)continue;const x=cx2+q.X*sxs,y=cy2-q.Z*szs;if(x<-20||x>W2+20||y<-40||y>H2+40)continue;
+  const on=Math.max(.25,Math.min(1,1+Math.log10(Math.max(q.I,1e-9))/3.5));
+  sx.strokeStyle=`rgba(220,244,110,${on*.7})`;sx.lineWidth=3*d2;sx.beginPath();sx.moveTo(x-nf[0]*rl*sxs,y+nf[1]*rl*szs);sx.lineTo(x+nf[0]*rl*sxs,y-nf[1]*rl*szs);sx.stroke();
+  sx.fillStyle=`rgba(220,244,110,${on})`;sx.beginPath();sx.arc(x,y,2.5*d2,0,7);sx.fill();
+ }
+ sx.strokeStyle='#8aa5ff';sx.lineWidth=2*d2;sx.beginPath();
+ for(let i=0;i<=200;i++){const X=-S.fov+2*S.fov*i/200,Z=-K+Math.sqrt(K*K-X*X),x=cx2+X*sxs,y=cy2-Z*szs;i?sx.lineTo(x,y):sx.moveTo(x,y)}sx.stroke();
+ sx.fillStyle='#fffbe6';sx.beginPath();sx.arc(cx2,cy2,5*d2,0,7);sx.fill();
+ sx.fillStyle='#8aa5ff';sx.font=`${12*d2}px Inter,sans-serif`;sx.textAlign='left';{const Xl=-S.fov*.8,yl=cy2-(-K+Math.sqrt(K*K-Xl*Xl))*szs;sx.fillText('Ewald sphere',cx2+Xl*sxs,Math.min(H2-10*d2,yl+20*d2))}
+ const st=szs/sxs;
+ $('sidecap').textContent=`z axis stretched ×${st>=10?st.toFixed(0):st.toFixed(1)} · relrod length 2/t · beam travels up the page`;
+ // readouts
+ const beam=[M[2][0],M[2][1],M[2][2]],mx=Math.max(...beam.map(Math.abs));
+ const strong=spots.filter(q=>q.p.g<S.fov).sort((a,b)=>b.I-a.I)[0];
+ const nS=spots.filter(q=>q.I>.02&&q.p.g<S.fov).length;
+ const rows=[['Wavelength',(L*100).toFixed(3)+' pm'],['Sphere radius K',K.toFixed(1)+' Å⁻¹'],['Beam direction',`[${beam.map(v=>(v/mx).toFixed(3)).join(' ')}]`],['Off zone axis',(tilt*180/Math.PI).toFixed(2)+'°'],['Strongest g',strong?`${hkl(strong.p)}, s = ${(strong.s*10).toFixed(4)} nm⁻¹`:'–'],['Bright spots in view',String(nS)]];
+ $('read').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+ $('to').textContent=S.t+' nm';$('alo').textContent=S.al.toFixed(2)+'°';$('beo').textContent=S.be.toFixed(2)+'°';$('fovo').textContent='±'+S.fov.toFixed(2)+' Å⁻¹';
+}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',req));
+$('b0').addEventListener('click',()=>{$('al').value=0;$('be').value=0;req()});
+$('b1').addEventListener('click',()=>{$('al').value=4;$('be').value=0.6;req()});
+$('b2').addEventListener('click',()=>{$('al').value=0;$('be').value=0;$('fov').value=Math.min(6,Math.max(2.5,Math.sqrt(2*(1/lam(+$('kv').value))/MAT[$('mat').value].a)*1.25)).toFixed(2);$('t').value=80;req()});
+pat.addEventListener('pointermove',e=>{
+ const r=pat.getBoundingClientRect(),d=pat.width/r.width,x=(e.clientX-r.left)*d,y=(e.clientY-r.top)*d;
+ let best=null,bd=1e9;for(const v of pat._vis||[]){const dd=Math.hypot(v.x-x,v.y-y);if(dd<bd){bd=dd;best=v}}
+ if(best&&bd<14*d){const q=best.q;$('hov').textContent=`g = ${hkl(q.p)} · |g| ${q.p.g.toFixed(3)} Å⁻¹ · d ${(1/q.p.g).toFixed(3)} Å · s ${(q.s*10).toFixed(4)} nm⁻¹`}
+ else $('hov').textContent='Hover a spot for its indices';
+});
+const ro=new ResizeObserver(req);ro.observe(pat);ro.observe(side);
+req();
+}
+</script>
+</body>
+</html>
