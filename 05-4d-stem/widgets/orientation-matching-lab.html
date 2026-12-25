@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orientation matching lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#pat{aspect-ratio:1}#tri{aspect-ratio:1.12}#map{aspect-ratio:1}
+</style>
+</head>
+<body>
+<header>
+<h1>Orientation matching lab</h1>
+<p>Orientation mapping compares every measured pattern with a library of simulated ones. Do it once by hand: pick a zone axis in the triangle, turn the template, and chase the score. Then let the computer search, and index a whole map.</p>
+</header>
+<main>
+<div class="scr"><canvas id="pat" aria-label="Measured pattern with template spots overlaid"></canvas><div class="cap">Measured pattern · rings: your template</div><div class="cap2" id="pcap"></div></div>
+<div class="side">
+ <div class="scr"><canvas id="tri" class="pick" tabindex="0" role="application" aria-label="Zone-axis triangle; drag to choose the template"></canvas><div class="cap" id="tcap">Zone axis of the template · drag</div></div>
+ <div class="ctl" style="grid-column:auto;grid-template-columns:minmax(0,1fr)">
+  <div class="row"><label for="phi">In-plane rotation <output id="phio"></output></label><input type="range" id="phi" min="0" max="180" step="0.5" value="0"></div>
+  <div class="big"><div id="q">–<span>Correlation score</span></div><div id="er">–<span>Zone axis error</span></div><div id="re">–<span>Reliability</span></div></div>
+ </div>
+</div>
+<div class="ctl">
+ <div class="row"><span class="lab">Pattern</span><div class="seg"><button id="new">New crystal</button><button id="go">Search all templates</button></div><p class="hint" id="msg" role="status">Try by hand first. The error stays hidden until you search.</p></div>
+ <div class="row"><label for="pre">Precession angle <output id="preo"></output></label><input type="range" id="pre" min="0" max="1.2" step="0.05" value="0">
+  <label for="t">Specimen thickness <output id="to"></output></label><input type="range" id="t" min="10" max="120" step="5" value="40"></div>
+ <div class="row"><label for="ne">Electrons per pattern <output id="neo"></output></label><input type="range" id="ne" min="2" max="6" step="0.1" value="4.5"></div>
+</div>
+<div class="scr" style="max-width:520px;width:100%"><canvas id="map" aria-label="Indexed orientation map"></canvas><div class="cap" id="mcap">Orientation map</div></div>
+<div class="ctl" style="grid-column:auto;grid-template-columns:minmax(0,1fr)">
+ <div class="row"><span class="lab">Index a 32 × 32 scan of 14 grains</span><p class="hint">Uses the precession angle, thickness and dose set above. Colours are the zone axis, as in the triangle. Dark pixels have low reliability.</p><div class="seg"><button id="idx">Index the map</button><button id="tru" aria-pressed="false">Show true map</button></div></div>
+ <div class="big"><div id="ok">–<span>Pixels within 3° of the truth</span></div></div>
+ <dl class="read" id="hist"></dl>
+</div>
+</main>
+<section class="notes">
+<div><h2>The score</h2><p>Template spots are laid on the pattern and the intensity under them is summed, normalised by both. In-plane rotation is only a turn of the template. The zone axis decides which spots exist at all.</p></div>
+<div><h2>Reliability</h2><p>A high score is not enough. Reliability compares the best zone axis with the best one that differs by more than 5°: R = 100 (1 − Q₂/Q₁). Close rivals mean an ambiguous answer.</p></div>
+<div><h2>Precession</h2><p>Precessing the beam sweeps the Ewald sphere through each relrod. More spots appear and their intensities follow thickness less, so they look more like the kinematical template.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Match a pattern by hand. Which do you find first, the zone axis or the rotation?</li><li>Search all templates and look at the triangle. How sharp is the maximum? Is there a second one?</li><li>Index the map at 0° and at 0.8° precession and compare the two results.</li><li>Repeat at 100 electrons per pattern. Does precession still help?</li></ol></div>
+</section>
+<footer>CeO₂ (fluorite structure), 200 kV, with approximate scattering factors. Measured intensities follow the two-beam dynamical formula for each reflection, averaged over the precession cone; templates are kinematical. The library has 0.5° spacing, searched coarse to fine. Only one of the two mirror-related triangles is used, so handedness is not tested here. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// draw a w x h field as an image filling the canvas; rgb(v,i) returns [r,g,b] or a grey level 0..255
+const tmpC=document.createElement('canvas');
+function paint(cv,w,h,rgb,smooth=true){const d=fit(cv);tmpC.width=w;tmpC.height=h;const t=tmpC.getContext('2d'),id=t.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const c=rgb(i),p=4*i;if(typeof c==='number')id.data[p]=id.data[p+1]=id.data[p+2]=c;else{id.data[p]=c[0];id.data[p+1]=c[1];id.data[p+2]=c[2]}id.data[p+3]=255}
+ t.putImageData(id,0,0);const x=cv.getContext('2d');x.imageSmoothingEnabled=smooth;x.drawImage(tmpC,0,0,cv.width,cv.height);return[x,d]}
+const range=(a,lo=0,hi=1)=>{const s=Float64Array.from(a).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*(s.length-1)))];const l=q(lo),h=q(hi);return[l,h>l?h:l+1e-12]};
+const LAM=lam(200)*10,GM=1.4,A0=5.411,N=128;
+const norm=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// CeO2 (fluorite): structure factors from two-parameter fits to the electron scattering factors, extinction distance in Å
+const GL=[];for(let h=-8;h<=8;h++)for(let k=-8;k<=8;k++)for(let l=-8;l<=8;l++)if((h||k||l)&&(h+k)%2===0&&(k+l)%2===0){const g=[h/A0,k/A0,l/A0],g2=dot(g,g);if(g2>GM*GM)continue;
+ const m=Math.abs(h+k+l)%4,F=4*(13.8/(1+g2/.267)+(m===0?2:m===2?-2:0)*2/(1+g2/.37))*1.391*Math.exp(-.075*g2);GL.push([g,g2,PI*A0**3/(LAM*Math.abs(F))])}
+// zone axis in the triangle <-> stereographic coordinates
+const dir=(X,Y)=>{const r=X*X+Y*Y;return[2*X/(1+r),2*Y/(1+r),(1-r)/(1+r)]},ste=z=>[z[0]/(1+z[2]),z[1]/(1+z[2])];
+const inside=z=>z[1]>=-1e-6&&z[1]<=z[0]+1e-6&&z[0]<=z[2]+1e-6;
+const clampZ=z=>{let[a,b,c]=z;b=Math.max(0,b);a=Math.max(0,a);if(b>a)a=b=(a+b)/2;if(a>c){const m=(a+c)/2;a=c=m;b=Math.min(b,m)}return norm([a,b,c])};
+const basis=z=>{const e2=norm(cross(z,[1,0,0]).every(v=>Math.abs(v)<1e-6)?[0,1,0]:cross(z,[1,0,0]));return[cross(e2,z),e2]};
+// spots of zone z: [x, y, excitation error, extinction distance, |g|]
+function geomS(z,lim){const[e1,e2]=basis(z),R=[];for(const[g,g2,xi]of GL){const s=dot(g,z)-LAM*g2/2;if(Math.abs(s)<lim)R.push([dot(g,e1),dot(g,e2),s,xi,Math.sqrt(g2)])}return R}
+// templates: broad in excitation error for the first pass, narrow for the refinement
+const tmplB=z=>geomS(z,.03).map(q=>[q[0],q[1],250/q[3]*Math.exp(-((q[2]/.012)**2))]).filter(q=>q[2]>.02);
+const tmpl=(z,pre=num('pre'))=>geomS(z,.02).map(q=>{const w=Math.hypot(1/q[3],.0012,.7*pre*PI/180*q[4]);return[q[0],q[1],Math.sqrt(1/q[3]/w)/Math.sqrt(1+(q[2]/w)**2)]}).filter(q=>q[2]>.07);
+function dyn(z,t,pre){const T=t*10,p=pre*PI/180,n=p>0?24:1;return geomS(z,.012+p*GM).map(([x,y,s,xi,g])=>{let I=0;for(let k=0;k<n;k++){const q=s+p*g*Math.cos(2*PI*(k+.5)/n),e=Math.sqrt(q*q+1/xi/xi);I+=(Math.sin(PI*T*e)/(xi*e))**2/n}return[x,y,I]}).filter(q=>q[2]>1e-4)}
+// score image: square root of the counts, smoothed over the spot size; the direct beam is masked
+function raster(sp,phi,ne,n,R){const c=Math.cos(phi),s=Math.sin(phi),a=new Float32Array(n*n),px=2*GM/n,tot=1+sp.reduce((u,q)=>u+q[2],0);
+ const put=(x,y,I)=>{const cx=n/2+x/px,cy=n/2-y/px,r=Math.ceil(3*R);for(let j=Math.max(0,Math.floor(cy-r));j<=Math.min(n-1,cy+r);j++)for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(n-1,cx+r);i++)a[j*n+i]+=I/(2*PI*R*R)*Math.exp(-((i+.5-cx)**2+(j+.5-cy)**2)/2/R/R)};
+ put(0,0,1);for(const q of sp)put(q[0]*c-q[1]*s,q[0]*s+q[1]*c,q[2]);for(let i=0;i<n*n;i++){const g=Math.hypot(i%n+.5-n/2,(i/n|0)+.5-n/2)*px;a[i]=poisson(ne*(a[i]/tot*.8+.2*px*px*.32*Math.exp(-2*g)))}return a}
+function prep(a,n){const e=new Float32Array(n*n),px=2*GM/n;let s=0;for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=j*n+i;if(Math.hypot(i+.5-n/2,j+.5-n/2)*px<.17)continue;let v=0;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++)v+=a[k+q*n+p]*(p&&q?1:p||q?2:4);e[k]=Math.sqrt(v/16)}
+ // subtract a radial background so that empty regions score zero
+ const nb=n>>1,sm=new Float32Array(nb+1),ct=new Float32Array(nb+1);for(let i=0;i<n*n;i++){const r=Math.min(nb,Math.hypot(i%n+.5-n/2,(i/n|0)+.5-n/2)|0);sm[r]+=e[i];ct[r]++}for(let i=0;i<n*n;i++){const r=Math.min(nb,Math.hypot(i%n+.5-n/2,(i/n|0)+.5-n/2)|0);e[i]-=sm[r]/ct[r];s+=e[i]>0?e[i]*e[i]:0}
+ return{e,n,s:Math.sqrt(s)}}
+function score(E,T,phi){const c=Math.cos(phi),s=Math.sin(phi),n=E.n,f=n/2/GM;let a=0,b=0;for(const q of T){const i=(n/2+(q[0]*c-q[1]*s)*f)|0,j=(n/2-(q[0]*s+q[1]*c)*f)|0;b+=q[2]*q[2];if(i>=0&&j>=0&&i<n&&j<n)a+=q[2]*E.e[j*n+i]}return a/(Math.sqrt(b)*E.s)}
+// library over the triangle: 0.5 degree grid, every fourth point also has a broad template for the first pass
+const GS=.0045,LF=[],at=new Map();for(let b=0;b*GS<=.3664;b++)for(let a=b;a*GS<=.4146;a++){const z=dir(a*GS,b*GS);if(inside(z)){const l={z,a,b,B:a%4||b%4?null:tmplB(z)};LF.push(l);at.set(a*1000+b,l)}}
+const LB=LF.filter(l=>l.B);let lp=null;const fine=pre=>{if(lp!==pre){for(const l of LF)l.T=tmpl(l.z,pre);lp=pre}};
+const ang=(a,b)=>Math.acos(Math.min(1,dot(a,b)))*180/PI;
+const bestRot=(E,T,c,w,d)=>{let m=-1,mp=0;for(let p=c-w;p<=c+w;p+=d){const q=score(E,T,p*PI/180);if(q>m){m=q;mp=p}}return[m,mp]};
+// two passes: broad templates everywhere, then narrow templates around the best few candidates
+function search(E,pre,all){fine(pre);const c=LB.map(l=>{const[q,p]=bestRot(E,l.B,90,90,3);return{l,q,p}}).sort((a,b)=>b.q-a.q),best={q:-1},seen=new Map();
+ for(const k of c.slice(0,14))for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){const l=at.get((k.l.a+u)*1000+k.l.b+v);if(!l)continue;const[q,p]=bestRot(E,l.T,k.p,4,1);if(q>(seen.get(l)||-1))seen.set(l,q);if(q>best.q){best.q=q;best.phi=p;best.z=l.z}}
+ let q2=0;for(const[l,q]of seen)if(ang(l.z,best.z)>5)q2=Math.max(q2,q);
+ let R=null;if(all){R=LF.map(l=>{const q=bestRot(E,l.T,90,90,3)[0];if(ang(l.z,best.z)>5)q2=Math.max(q2,q);return q})}return{best,R,rel:100*(1-q2/best.q)}}
+const rgb=z=>{const v=[z[2]-z[0],z[0]-z[1],z[1]*1.732],m=Math.max(...v,1e-6);return v.map(q=>255*Math.sqrt(Math.max(0,q)/m))};
+const randZ=()=>{for(;;){const z=dir(rnd()*.4143,rnd()*.366);if(inside(z))return z}};
+let truth,tphi,sel=dir(.2,.08),heat=null,E,raw,key='',seed=4;
+function fresh(){rnd=mulberry(++seed);truth=randZ();tphi=rnd()*180;heat=null;key='';out('msg','Try by hand first. The error stays hidden until you search.');req()}
+const triXY=(X,Y,W,H)=>[W*.1+X/.4143*W*.8,H*.86-Y/.4143*W*.8];
+function draw(){const k=[$('pre').value,$('t').value,$('ne').value].join();if(k!==key){rnd=mulberry(seed*7+1);raw=raster(dyn(truth,num('t'),num('pre')),tphi*PI/180,10**num('ne'),N,1.5);E=prep(raw,N);key=k;heat=null}
+ out('phio',num('phi')+'°');out('preo',num('pre').toFixed(2)+'°');out('to',num('t')+' nm');const ne=10**num('ne');out('neo',ne>=1e3?Math.round(ne/100)/10+' k':ne.toFixed(0));
+ const hi=range(raw,0,.997)[1],g=Math.log(1+hi*1.5+3);const[x,d]=paint($('pat'),N,N,i=>Math.min(255,255*Math.log(1+raw[i])/g)),W=$('pat').width,T=tmpl(sel),p=num('phi')*PI/180;
+ x.strokeStyle='#ff4f8b';x.lineWidth=1.8*d;for(const q of T){const a=q[0]*Math.cos(p)-q[1]*Math.sin(p),b=q[0]*Math.sin(p)+q[1]*Math.cos(p);x.globalAlpha=Math.min(1,.35+q[2]*6);x.beginPath();x.arc(W/2*(1+a/GM),W/2*(1-b/GM),8*d,0,7);x.stroke()}x.globalAlpha=1;
+ const q=score(E,T,p);$('q').firstChild.nodeValue=Math.max(0,q).toFixed(2);$('er').firstChild.nodeValue=heat?ang(sel,truth).toFixed(1)+'°':'hidden';$('re').firstChild.nodeValue=heat?heat.rel.toFixed(0):'–';
+ {const cv=$('tri'),d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d');c.clearRect(0,0,W,H);const s=GS/.4143*W*.8,mx=heat?Math.max(...heat.R):1,mn=heat?Math.min(...heat.R):0;
+  LF.forEach((l,i)=>{const[X,Y]=triXY(...ste(l.z),W,H);if(heat){const v=Math.max(0,(heat.R[i]-mn)/(mx-mn))**2;c.fillStyle=`rgb(${30+225*v},${40+190*v**1.3},${70+40*(1-v)})`}else{const r=rgb(l.z);c.fillStyle=`rgba(${r.map(Math.round).join()},.75)`}c.fillRect(X-s/2,Y-s/2,s+1,s+1)});
+  c.fillStyle='#e8ece9';c.font=`${13*d}px Inter,sans-serif`;c.textAlign='center';let P=triXY(0,0,W,H);c.fillText('[001]',P[0],P[1]+22*d);P=triXY(.4142,0,W,H);c.fillText('[101]',P[0],P[1]+22*d);P=triXY(.366,.366,W,H);c.fillText('[111]',P[0],P[1]-12*d);
+  P=triXY(...ste(sel),W,H);c.strokeStyle='#ff4f8b';c.lineWidth=3*d;c.beginPath();c.arc(...P,8*d,0,7);c.stroke();out('tcap',heat?'Score of every zone axis · bright is high':'Zone axis of the template · drag')}
+ out('pcap',`Template near [${sel.map(v=>(v/sel[2]).toFixed(2)).slice(0,2).join(' ')} 1]`)}
+$('new').onclick=fresh;$('go').onclick=()=>{heat=search(E,num('pre'),true);sel=heat.best.z;let m=-1,mp=0;for(let p=heat.best.phi-3;p<=heat.best.phi+3;p+=.5){const q=score(E,tmpl(sel),p*PI/180);if(q>m){m=q;mp=(p+180)%180}}$('phi').value=mp;out('msg',`Searched ${LF.length} zone axes and all in-plane rotations. `+(heat.rel<12?'Low reliability: a different zone axis scores almost as well. Add precession and search again.':'Clear winner.'));req()};
+const pickT=(X,Y)=>{sel=clampZ(dir(X,Y));req()};
+drag($('tri'),(fx,fy)=>{const W=$('tri').width,H=$('tri').height;pickT((fx*W-W*.1)/(W*.8)*.4143,(H*.86-fy*H)/(W*.8)*.4143)});
+$('tri').addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!m)return;e.preventDefault();const s=ste(sel);pickT(s[0]+m[0]*.006,s[1]+m[1]*.006)});
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));
+// map: 14 Voronoi grains, one noisy pattern per pixel, indexed row by row
+const M=32,gz=[],gid=new Uint8Array(M*M),tm=new Float32Array(M*M);{rnd=mulberry(77);const c=[];for(let i=0;i<14;i++){c.push([rnd()*M,rnd()*M]);gz.push([randZ(),rnd()*PI])}for(let i=0;i<M*M;i++){let m=1e9;c.forEach((q,n)=>{const r=Math.hypot(i%M-q[0],(i/M|0)-q[1]);if(r<m){m=r;gid[i]=n}});tm[i]=1+.35*Math.sin(i%M/5)*Math.cos((i/M|0)/6)}}
+let res=null,run=0,showT=false,log=[];
+function drawMap(){paint($('map'),M,M,i=>{if(showT)return rgb(gz[gid[i]][0]);const r=res&&res[i];return r?rgb(r.z).map(v=>v*Math.min(1,.25+r.rel/20)):18},false)}
+$('idx').onclick=()=>{const id=++run;res=[];showT=false;$('tru').setAttribute('aria-pressed',false);let i=0,ok=0;const ne=10**num('ne'),t=num('t'),pre=num('pre');rnd=mulberry(9);
+ const step=()=>{if(id!==run)return;const t0=performance.now();while(i<M*M&&performance.now()-t0<40){const[z,f]=gz[gid[i]],e=prep(raster(dyn(z,t*tm[i],pre),f,ne,64,.8),64),s=search(e,pre);res.push({z:s.best.z,rel:s.rel});if(ang(s.best.z,z)<3)ok++;i++}
+  drawMap();$('ok').firstChild.nodeValue=(100*ok/i).toFixed(0)+' %';out('mcap',i<M*M?`Indexing ${i} of ${M*M}`:`Precession ${pre.toFixed(2)}° · ${t} nm`);
+  if(i<M*M)setTimeout(step,0);else{log.unshift([`${pre.toFixed(2)}°, ${t} nm, ${ne.toFixed(0)} e⁻`,(100*ok/i).toFixed(0)+' % correct']);log=log.slice(0,5);rows('hist',log)}};step()};
+$('tru').onclick=()=>{showT=!showT;$('tru').setAttribute('aria-pressed',showT);drawMap()};
+new ResizeObserver(drawMap).observe($('map'));watch('pat','tri');fresh();
+}
+</script>
+</body>
+</html>

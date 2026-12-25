@@ -1,14 +1,22 @@
-# 03 — Aberration correction (in progress)
+# 03 — Aberration correction
 
-Lecture notes for this chapter are still being written. The interactive widget is available now and can be used on its own.
+Why electron lenses cannot be made perfect, how a corrector gets around it, and how to align and use one. Assumes Chapter 01 and Lecture 2 of Chapter 02.
 
-## Widget
+| # | Lecture | Notes | Widget |
+|---|---------|-------|--------|
+| 1 | Why round lenses aberrate | [md](lecture-notes/lecture-01-why-round-lenses-aberrate.md) · [pdf](lecture-notes/lecture-01-why-round-lenses-aberrate.pdf) | [Aberration Explorer](widgets/aberration-explorer.html) |
+| 2 | How correctors work | [md](lecture-notes/lecture-02-how-correctors-work.md) · [pdf](lecture-notes/lecture-02-how-correctors-work.pdf) | [Hexapole Corrector Lab](widgets/hexapole-corrector-lab.html) |
+| 3 | Aligning and using a corrected microscope | [md](lecture-notes/lecture-03-aligning-and-using-a-corrected-microscope.md) · [pdf](lecture-notes/lecture-03-aligning-and-using-a-corrected-microscope.pdf) | [Zemlin Tableau Lab](widgets/zemlin-tableau-lab.html) |
 
-| Widget | What it covers |
-|--------|----------------|
-| [Aberration Explorer](widgets/aberration-explorer.html) | The aberration function χ(ω) and the probe it forms: defocus, two- and three-fold astigmatism, axial coma, C₃/C₅ spherical aberration, and chromatic focal spread. Includes the π/4 criterion, Strehl ratio and probe size, the HRTEM phase-contrast transfer function, and a simulated ADF-STEM image of Si ⟨110⟩ dumbbells. |
+## Widgets
 
-It is self-contained HTML: open it directly in a browser, with no server or install needed. Presets walk from an uncorrected 300 kV lens through C<sub>s</sub> correction to the chromatic limit at 60 kV. The "Try this" section at the bottom of the page has guided exercises.
+All widgets are self-contained HTML. Open them directly in a browser, with no server or install needed. Each page ends with a short list of guided exercises.
+
+- [Aberration Explorer](widgets/aberration-explorer.html): the aberration function χ(ω) and the probe it forms: defocus, two- and three-fold astigmatism, axial coma, C₃/C₅ and chromatic focal spread. Includes the π/4 criterion, Strehl ratio, the HRTEM transfer function and a simulated ADF image of Si ⟨110⟩ dumbbells
+- [Hexapole Corrector Lab](widgets/hexapole-corrector-lab.html): trace rays through two hexapoles and a transfer doublet, and watch the three-fold distortion cancel while a negative C₃ remains
+- [Zemlin Tableau Lab](widgets/zemlin-tableau-lab.html): diagnose a misaligned corrector from tilted-beam diffractograms, fix it by hand, then compare with the automatic fit
+
+### About the Aberration Explorer
 
 Adapted from the [aberration visualisation tool](https://vivekdevulapalli07.github.io/website/tools/aberration-visualisation) on the course author's website, which now runs this same widget. Compared with the original version:
 
@@ -17,10 +25,3 @@ Adapted from the [aberration visualisation tool](https://vivekdevulapalli07.gith
 - **New terms are included.** Defocus, C₅ and C<sub>c</sub> are added, along with C₁/C₃ balancing.
 - **The coma description is corrected.** In the aberration function, coma is axial coma (C₂₁ = 3B₂), caused by beam tilt.
 - **Missing example images are replaced.** A simulated Si ⟨110⟩ ADF image takes their place.
-
-## Planned scope
-
-- Spherical and chromatic aberration in the electron optical system
-- The aberration function and phase plate; Zemlin tableau / C<sub>s</sub> measurement
-- Hexapole and quadrupole-octupole correctors
-- Practical effect on resolution and contrast transfer in HRTEM/STEM

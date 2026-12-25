@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electron counting lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.g3 canvas{aspect-ratio:1}
+</style>
+</head>
+<body>
+<header>
+<h1>Electron counting lab</h1>
+<p>Each electron leaves a different amount of charge, spread over a few pixels. If frames are fast enough to see electrons one at a time, you can replace each blob by a single count. Find the dose rate where that works.</p>
+</header>
+<main>
+<div class="g3 full">
+ <div class="scr"><canvas id="fr" aria-label="One raw detector frame"></canvas><div class="cap">One frame, 32 × 32 px</div><div class="cap2"><span style="color:#dcf46e">○</span> counted <span style="color:#ff7fae">×</span> missed</div></div>
+ <div class="scr"><canvas id="im" aria-label="Image from integrated charge"></canvas><div class="cap">Integrated charge</div><div class="cap2" id="imc"></div></div>
+ <div class="scr"><canvas id="ic" aria-label="Image from counted electrons"></canvas><div class="cap" id="icc">Counted</div></div>
+</div>
+<div class="plot"><h3>DQE at low spatial frequency</h3><canvas id="pd"></canvas></div>
+<div class="plot"><h3>Electrons found per electron sent</h3><canvas id="pl"></canvas></div>
+<div class="ctl">
+ <div class="row"><span class="lab">Detector</span><div class="seg"><button id="dd" aria-pressed="true">Direct (thinned CMOS)</button><button id="sc" aria-pressed="false">Scintillator camera</button></div>
+  <label for="th">Counting threshold <output id="tho"></output></label><input type="range" id="th" min="0.05" max="1.5" step="0.01" value="0.25">
+  <label class="chk"><input type="checkbox" id="sr"> Super-resolution (locate each electron to half a pixel)</label></div>
+ <div class="row"><label for="dr">Dose rate <output id="dro"></output></label><input type="range" id="dr" min="-0.5" max="3" step="0.05" value="0.4">
+  <label for="fps">Frame rate <output id="fpso"></output></label><input type="range" id="fps" min="1" max="3.5" step="0.05" value="2.6">
+  <label for="ex">Total exposure <output id="exo"></output></label><input type="range" id="ex" min="0" max="2" step="0.05" value="1.3"></div>
+ <div class="row"><div class="big"><div id="r1">–<span>Electrons per pixel per frame</span></div><div id="r2">–<span>Coincidence loss</span></div></div><dl class="read" id="read"></dl></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>Why counting helps</h2><p>The charge an electron deposits varies by a factor of several (Landau statistics). Adding charge adds that variation to your image as noise. Counting gives every electron weight one and also discards the read noise.</p></div>
+<div><h2>Why it fails</h2><p>Two electrons that land on neighbouring pixels in the same frame look like one. The loss depends on electrons per pixel per frame, so you can lower the dose rate or raise the frame rate.</p></div>
+<div><h2>DQE</h2><p>Detective quantum efficiency is (output SNR)² / (input SNR)². A DQE of 0.5 means you must give the specimen twice the dose for the same image. It is the number to compare when the specimen, not the beam current, sets the limit.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Raise the dose rate until 10% of electrons are lost. How many electrons per pixel per frame is that?</li><li>Find the dose rate at which integrating beats counting. Then double the frame rate and find it again.</li><li>Lower the threshold until noise is counted as electrons. What happens to the DQE curve?</li><li>Switch to the scintillator camera. Can any threshold separate single electrons?</li></ol></div>
+</section>
+<footer>Monte Carlo model: Moyal-distributed charge per electron, Gaussian charge spread (0.4 px direct, 1.5 px scintillator) and read noise per pixel and frame. Counting finds local maxima whose 3 × 3 charge exceeds the threshold and takes their centroid. The counting DQE is measured from simulated flat fields and includes the slope of the response; the integrating DQE is the formula in Lecture 1. Parameters are illustrative and do not describe a particular camera; backscattering is ignored. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// draw a w x h field as an image filling the canvas; rgb(v,i) returns [r,g,b] or a grey level 0..255
+const tmpC=document.createElement('canvas');
+function paint(cv,w,h,rgb,smooth=true){const d=fit(cv);tmpC.width=w;tmpC.height=h;const t=tmpC.getContext('2d'),id=t.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const c=rgb(i),p=4*i;if(typeof c==='number')id.data[p]=id.data[p+1]=id.data[p+2]=c;else{id.data[p]=c[0];id.data[p+1]=c[1];id.data[p+2]=c[2]}id.data[p+3]=255}
+ t.putImageData(id,0,0);const x=cv.getContext('2d');x.imageSmoothingEnabled=smooth;x.drawImage(tmpC,0,0,cv.width,cv.height);return[x,d]}
+const range=(a,lo=0,hi=1)=>{const s=Float64Array.from(a).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*(s.length-1)))];const l=q(lo),h=q(hi);return[l,h>l?h:l+1e-12]};
+// line chart. o: {x:[lo,hi],y:[lo,hi],xl,yl,xlog,ylog,xt,yt,series:[{x,y,c,n,pts,dash}],vline}
+function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),L=46*d,B=32*d,T=10*d,R=12*d,ink=col('--ink'),mut=col('--mut');
+ const lx=o.xlog?Math.log10:v=>v,ly=o.ylog?Math.log10:v=>v,x0=lx(o.x[0]),x1=lx(o.x[1]),y0=ly(o.y[0]),y1=ly(o.y[1]);
+ const X=v=>L+(lx(v)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(ly(v)-y0)/(y1-y0))*(H-T-B);
+ c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.lineWidth=d;c.strokeStyle='rgba(128,128,128,.3)';c.fillStyle=mut;
+ const auto=(a,b,lg)=>{if(lg){const r=[];for(let e=Math.ceil(a-1e-9);e<=b+1e-9;e++)r.push(10**e);return r}const s=(b-a)/4,m=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(q=>q*m>=s)*m,r=[];for(let v=Math.ceil(a/k-1e-9)*k;v<=b+1e-9*k;v+=k)r.push(Math.abs(v)<k*1e-6?0:v);return r};
+ const lab=(v,lg)=>lg&&(v>=1e4||v<1e-2)?'10'+String(Math.round(Math.log10(v))).replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)]):String(+v.toPrecision(3)).replace('-','−');
+ c.textAlign='right';for(const v of o.yt||auto(y0,y1,o.ylog)){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(lab(v,o.ylog),L-6*d,Y(v)+4*d)}
+ c.textAlign='center';for(const v of o.xt||auto(x0,x1,o.xlog)){c.fillText(lab(v,o.xlog),Math.min(X(v),W-R-6*d),H-B+14*d)}
+ c.fillText(o.xl,(L+W-R)/2,H-3*d);
+ c.save();c.beginPath();c.rect(L,T,W-L-R,H-T-B);c.clip();if(o.under)o.under(c,X,Y,d);
+ for(const s of o.series){c.strokeStyle=c.fillStyle=s.c;c.lineWidth=2*d;c.setLineDash(s.dash?[5*d,4*d]:[]);
+  if(s.pts){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),(s.r||3)*d,0,7);c.fill()}}
+  else{c.beginPath();let on=false;for(let i=0;i<s.x.length;i++){const py=Y(s.y[i]);if(!isFinite(py)){on=false;continue}on?c.lineTo(X(s.x[i]),py):c.moveTo(X(s.x[i]),py);on=true}c.stroke()}}
+ c.setLineDash([]);if(o.vline!=null){c.strokeStyle=ink;c.setLineDash([4*d,4*d]);c.lineWidth=d;c.beginPath();c.moveTo(X(o.vline),T);c.lineTo(X(o.vline),H-B);c.stroke();c.setLineDash([])}
+ if(o.over)o.over(c,X,Y,d);c.restore();
+ let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
+ return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
+const DET={dd:{s:.4,rn:.025,w:.5},sc:{s:1.5,rn:.12,w:.5}};let det='dd';
+const TAB=new Float32Array(65536);for(let i=0;i<65536;i++)TAB[i]=randn();
+// charge deposited by one electron, mean 1
+const charge=()=>{const z=randn();return(1-DET[det].w*Math.log(z*z+1e-12))/(1+1.27*DET[det].w)};
+// integral of the charge cloud over pixels, by a table of the normal CDF
+const CD=new Float32Array(801);{let a=0;for(let i=0;i<=800;i++){a+=Math.exp(-(((i-400)/100)**2)/2)/100/Math.sqrt(2*PI);CD[i]=a}}const cdf=x=>x<=-4?0:x>=4?1:CD[(x*100+400)|0];
+function splat(a,n,x,y,q,s){const r=Math.ceil(3*s),i0=Math.floor(x)-r,i1=Math.floor(x)+r,j0=Math.floor(y)-r,j1=Math.floor(y)+r;for(let j=j0;j<=j1;j++){if(j<0||j>=n)continue;const wy=q*(cdf((j+1-y)/s)-cdf((j-y)/s));for(let i=i0;i<=i1;i++){if(i<0||i>=n)continue;a[j*n+i]+=wy*(cdf((i+1-x)/s)-cdf((i-x)/s))}}}
+function noise(a){const rn=DET[det].rn;let k=(rnd()*65536)|0;const st=1+2*((rnd()*3000)|0);for(let i=0;i<a.length;i++){a[i]+=rn*TAB[k];k=(k+st)&65535}}
+// local maxima above threshold with a 3x3 centroid
+function count(a,n,th,cb){for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=j*n+i,v=a[k];if(v<=.35*th||v<a[k-1]||v<=a[k+1]||v<a[k-n]||v<=a[k+n]||v<a[k-n-1]||v<=a[k+n+1]||v<a[k-n+1]||v<=a[k+n-1])continue;
+ let s=0,x=0,y=0;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++){const w=Math.max(0,a[k+q*n+p]);s+=w;x+=w*p;y+=w*q}if(s>th)cb(i+.5+x/s*1.15,j+.5+y/s*1.15)}}
+// test object: a star whose spokes narrow towards the centre
+const N=96,star=new Float32Array(N*N*16);{const M=4*N;for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=i+.5-M/2,y=j+.5-M/2,r=Math.hypot(x,y)/M;star[j*M+i]=r>.46||r<.02?.85:Math.cos(18*Math.atan2(y,x))>0?1:.45}}
+const perF=()=>10**num('dr')/10**num('fps');
+let I,C,nf=0,sent=0,found=0,run=0;
+function reset(){I=new Float32Array(N*N);C=new Float32Array(4*N*N);nf=0;sent=0;found=0;run++;flat();acc(run)}
+function acc(id){if(id!==run)return;const t0=performance.now(),n=perF(),need=10**num('ex')/n,a=new Float32Array(N*N),s=DET[det].s,th=num('th');
+ while(nf<need&&performance.now()-t0<30){a.fill(0);const m=poisson(n*N*N);for(let e=0;e<m;e++){const x=rnd()*N,y=rnd()*N;if(rnd()>star[((y*4)|0)*4*N+((x*4)|0)])continue;splat(a,N,x,y,charge(),s)}noise(a);for(let i=0;i<N*N;i++)I[i]+=a[i];
+  count(a,N,th,(x,y)=>{const u=Math.min(2*N-1,Math.max(0,(x*2)|0)),v=Math.min(2*N-1,Math.max(0,(y*2)|0));C[v*2*N+u]++});nf++}
+ show();if(nf<need)setTimeout(()=>acc(id),0)}
+function show(){const z=(a,n,cv)=>{let m=0,s=0;const c=[];for(let j=n>>3;j<n-(n>>3);j+=2)for(let i=n>>3;i<n-(n>>3);i+=2)c.push(a[j*n+i]);const[l,h]=range(c,.01,.99);paint($(cv),n,n,i=>Math.max(0,Math.min(255,255*(a[i]-l)/(h-l))),false)};z(I,N,'im');
+ if($('sr').checked)z(C,2*N,'ic');else{const b=new Float32Array(N*N);for(let i=0;i<4*N*N;i++)b[((i/(2*N)|0)>>1)*N+((i%(2*N))>>1)]+=C[i];z(b,N,'ic')}
+ out('imc',`${nf} frames`);out('icc',$('sr').checked?'Counted, super-resolution':'Counted')}
+// response and DQE(0) from simulated flat fields
+let curve=null;const rate=[.002,.005,.01,.02,.04,.08,.15,.3,.6,1.2,2.5];
+function flat(){rnd=mulberry(17);const n=64,B=16,G=48/B,s=DET[det].s,th=num('th'),a=new Float32Array(n*n),R=[];
+ for(const r of rate){const F=r<.02?600:220,c=[];for(let f=0;f<F;f++){a.fill(0);const m=poisson(r*n*n);for(let e=0;e<m;e++)splat(a,n,rnd()*n,rnd()*n,charge(),s);noise(a);const bc=new Float64Array(G*G);
+   count(a,n,th,(x,y)=>{const u=Math.floor((x-8)/B),v=Math.floor((y-8)/B);if(u>=0&&v>=0&&u<G&&v<G)bc[v*G+u]++});for(let k=0;k<G*G;k++)c.push(bc[k])}
+  const st=v=>{const m=v.reduce((x,y)=>x+y,0)/v.length;return[m,v.reduce((x,y)=>x+(y-m)**2,0)/v.length]};R.push({n:r*B*B,c:st(c)})}
+ // slope of the counting response from a smooth fit between neighbouring rates
+ // integrating DQE(0) from the formula in lecture 1; var(ln z²) = π²/2
+ const cv2=(DET[det].w/(1+1.27*DET[det].w))**2*PI*PI/2;
+ curve=R.map((o,i)=>{const p=R[Math.max(0,i-1)],x=R[Math.min(R.length-1,i+1)],sl=i===0?(x.c[0]-o.c[0])/(x.n-o.n):(x.c[0]-p.c[0])/(x.n-p.n);return{r:rate[i],frac:o.c[0]/o.n,dc:sl>0?sl*sl*o.n/Math.max(1e-9,o.c[1]):0,dq:1/(1+cv2+DET[det].rn**2/rate[i])}})}
+const interp=(k,x)=>{const l=Math.log(x);if(x<=rate[0])return curve[0][k];for(let i=1;i<rate.length;i++)if(x<=rate[i]){const a=Math.log(rate[i-1]),f=(l-a)/(Math.log(rate[i])-a);return curve[i-1][k]*(1-f)+curve[i][k]*f}return curve[rate.length-1][k]};
+function draw(){const n=perF();out('dro',(10**num('dr')).toPrecision(2)*1+' e⁻/px/s');out('fpso',(10**num('fps')).toFixed(0)+' frames/s');out('exo',(10**num('ex')).toPrecision(2)*1+' e⁻/px');out('tho',num('th').toFixed(2)+' × mean charge');
+ // one frame at the current rate, with a fixed random seed so that it only changes when settings do
+ rnd=mulberry(31);const m=32,a=new Float32Array(m*m),T=[],k=poisson(n*m*m);for(let e=0;e<k;e++){const x=rnd()*m,y=rnd()*m;T.push([x,y,0]);splat(a,m,x,y,charge(),DET[det].s)}noise(a);const F=[];count(a,m,num('th'),(x,y)=>F.push([x,y]));
+ for(const f of F){let b=null,d=1.6;for(const t of T)if(!t[2]){const r=Math.hypot(t[0]-f[0],t[1]-f[1]);if(r<d){d=r;b=t}}if(b)b[2]=1}
+ const hi=Math.max(.5,range(a,0,.998)[1]);const[x,d]=paint($('fr'),m,m,i=>Math.max(0,Math.min(255,20+235*a[i]/hi)),false),s=$('fr').width/m;if(k<500){x.lineWidth=1.6*d;x.strokeStyle='#dcf46e';for(const f of F){x.beginPath();x.arc(f[0]*s,f[1]*s,1.5*s,0,7);x.stroke()}x.strokeStyle='#ff4f8b';for(const t of T)if(!t[2]){x.beginPath();x.moveTo((t[0]-.7)*s,(t[1]-.7)*s);x.lineTo((t[0]+.7)*s,(t[1]+.7)*s);x.moveTo((t[0]+.7)*s,(t[1]-.7)*s);x.lineTo((t[0]-.7)*s,(t[1]+.7)*s);x.stroke()}}
+ const acc=col('--acc'),v=Math.max(.002,Math.min(2.5,n));plot($('pd'),{x:[.002,2.5],y:[0,1],xlog:1,xt:[.01,.1,1],xl:'Electrons per pixel per frame',series:[{x:rate,y:curve.map(c=>c.dc),c:acc,n:'counting'},{x:rate,y:curve.map(c=>c.dq),c:PINK,n:'integrating'}],vline:v});
+ plot($('pl'),{x:[.002,2.5],y:[0,1.5],xlog:1,xt:[.01,.1,1],xl:'Electrons per pixel per frame',series:[{x:[.002,2.5],y:[1,1],c:col('--mut'),dash:1},{x:rate,y:curve.map(c=>c.frac),c:acc}],vline:v});
+ const f0=curve[0].frac,loss=1-interp('frac',v)/f0;$('r1').firstChild.nodeValue=n<.01?n.toFixed(4):n.toPrecision(2)*1;$('r2').firstChild.nodeValue=f0>1.1?'false counts':(Math.max(0,loss)*100).toFixed(0)+' %';
+ const dc=interp('dc',v),dq=interp('dq',v);rows('read',[['DQE counting',dc.toFixed(2)],['DQE integrating',dq.toFixed(2)],['Better choice',dc>dq?'counting':'integrating'],['Exposure time',(10**num('ex')/10**num('dr')).toPrecision(2)*1+' s']]);if(I)show()}
+let to=0;const changed=()=>{clearTimeout(to);to=setTimeout(()=>{reset();req()},60)};
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',e.id==='sr'?req:changed));
+const setDet=k=>{det=k;for(const q of['dd','sc'])$(q).setAttribute('aria-pressed',q===k);changed()};$('dd').onclick=()=>setDet('dd');$('sc').onclick=()=>setDet('sc');
+reset();watch('fr','pd');req();
+}
+</script>
+</body>
+</html>

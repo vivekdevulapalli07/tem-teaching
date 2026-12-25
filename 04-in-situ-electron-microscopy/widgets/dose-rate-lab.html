@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dose rate and frame time lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#mov{aspect-ratio:1}#map{height:400px}.plot #map{height:400px}
+</style>
+</head>
+<body>
+<header>
+<h1>Dose rate and frame time lab</h1>
+<p>An in-situ movie has to be bright enough to see the object, fast enough to freeze it, and gentle enough not to change it. Drag the point on the operating map and watch the same experiment succeed or fail.</p>
+</header>
+<main>
+<div class="scr"><canvas id="mov" aria-label="Simulated in-situ movie of moving particles"></canvas><div class="cap" id="mcap"></div><div class="cap2" id="mcap2"></div></div>
+<div class="side">
+ <div class="plot"><h3>Operating map: drag the point</h3><canvas id="map" class="pick" tabindex="0" role="application" aria-label="Operating map of dose rate and frame time; arrow keys move the point"></canvas></div>
+ <p class="hint" id="verdict" role="status"></p>
+</div>
+<div class="ctl">
+ <div class="row"><span class="lab">Experiment</span><div class="seg" id="pre"></div><p class="hint" id="pnote"></p></div>
+ <div class="row">
+  <label for="d">Object diameter <output id="do"></output></label><input type="range" id="d" min="0.3" max="1.7" step="0.01">
+  <label for="v">Speed <output id="vo"></output></label><input type="range" id="v" min="-2" max="3" step="0.02">
+  <label for="c">Contrast <output id="co"></output></label><input type="range" id="c" min="2" max="60" step="1">
+ </div>
+ <div class="row">
+  <label for="dc">Critical dose <output id="dco"></output></label><input type="range" id="dc" min="0.5" max="7" step="0.02">
+  <label for="T">Length of the movie <output id="To"></output></label><input type="range" id="T" min="0" max="3.6" step="0.02">
+  <label class="chk"><input type="checkbox" id="avg"> Average 8 frames after recording</label>
+ </div>
+ <div class="row full"><div class="big"><div id="r1">–<span>Electrons on the object per frame</span></div><div id="r2">–<span>Signal to noise (needs 5)</span></div><div id="r3">–<span>Blur, in object diameters</span></div><div id="r4">–<span>Dose over the movie (e⁻/Å²)</span></div></div></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>Visibility</h2><p>The Rose criterion asks for a signal-to-noise ratio of about 5. With contrast C and N electrons falling on the object, SNR = C√N. A low-contrast object needs many more electrons: half the contrast costs four times the dose.</p></div>
+<div><h2>Blur</h2><p>An object moving at speed v is smeared over vτ during one frame. The map allows half an object diameter. Shorter frames remove blur but also remove electrons, so SNR falls.</p></div>
+<div><h2>Damage</h2><p>Dose adds up over the whole movie, not over one frame. If the shaded window closes, no camera setting rescues the experiment. Shorten the movie, blank the beam between frames, raise the contrast, or ask a slower question.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Choose Catalyst particle. Move along the Rose line from long to short frames. What does the camera gain and what does the specimen pay?</li><li>Choose Liquid cell, then lower the contrast as if the liquid were thicker. At what contrast does the window close?</li><li>Choose Beam-sensitive framework. Find a movie length that opens a window. How many frames do you get?</li><li>Tick Average 8 frames on a fast object and on a slow one. When is averaging free, and when does it cost you?</li></ol></div>
+</section>
+<footer>Every frame is drawn with Poisson statistics on a 128 × 128 pixel detector that counts every electron. The object is a disc of uniform contrast. Critical doses and speeds in the presets are order-of-magnitude teaching values, not reference data: measure them for your own specimen. Real detectors also lose signal, see chapter 06. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// draw a w x h field as an image filling the canvas; rgb(v,i) returns [r,g,b] or a grey level 0..255
+const tmpC=document.createElement('canvas');
+function paint(cv,w,h,rgb,smooth=true){const d=fit(cv);tmpC.width=w;tmpC.height=h;const t=tmpC.getContext('2d'),id=t.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const c=rgb(i),p=4*i;if(typeof c==='number')id.data[p]=id.data[p+1]=id.data[p+2]=c;else{id.data[p]=c[0];id.data[p+1]=c[1];id.data[p+2]=c[2]}id.data[p+3]=255}
+ t.putImageData(id,0,0);const x=cv.getContext('2d');x.imageSmoothingEnabled=smooth;x.drawImage(tmpC,0,0,cv.width,cv.height);return[x,d]}
+const range=(a,lo=0,hi=1)=>{const s=Float64Array.from(a).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*(s.length-1)))];const l=q(lo),h=q(hi);return[l,h>l?h:l+1e-12]};
+// line chart. o: {x:[lo,hi],y:[lo,hi],xl,yl,xlog,ylog,xt,yt,series:[{x,y,c,n,pts,dash}],vline}
+function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),L=46*d,B=32*d,T=10*d,R=12*d,ink=col('--ink'),mut=col('--mut');
+ const lx=o.xlog?Math.log10:v=>v,ly=o.ylog?Math.log10:v=>v,x0=lx(o.x[0]),x1=lx(o.x[1]),y0=ly(o.y[0]),y1=ly(o.y[1]);
+ const X=v=>L+(lx(v)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(ly(v)-y0)/(y1-y0))*(H-T-B);
+ c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.lineWidth=d;c.strokeStyle='rgba(128,128,128,.3)';c.fillStyle=mut;
+ const auto=(a,b,lg)=>{if(lg){const r=[];for(let e=Math.ceil(a-1e-9);e<=b+1e-9;e++)r.push(10**e);return r}const s=(b-a)/4,m=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(q=>q*m>=s)*m,r=[];for(let v=Math.ceil(a/k-1e-9)*k;v<=b+1e-9*k;v+=k)r.push(Math.abs(v)<k*1e-6?0:v);return r};
+ const lab=(v,lg)=>lg&&(v>=1e4||v<1e-2)?'10'+String(Math.round(Math.log10(v))).replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)]):String(+v.toPrecision(3)).replace('-','−');
+ c.textAlign='right';for(const v of o.yt||auto(y0,y1,o.ylog)){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(lab(v,o.ylog),L-6*d,Y(v)+4*d)}
+ c.textAlign='center';for(const v of o.xt||auto(x0,x1,o.xlog)){c.fillText(lab(v,o.xlog),Math.min(X(v),W-R-6*d),H-B+14*d)}
+ c.fillText(o.xl,(L+W-R)/2,H-3*d);
+ c.save();c.beginPath();c.rect(L,T,W-L-R,H-T-B);c.clip();if(o.under)o.under(c,X,Y,d);
+ for(const s of o.series){c.strokeStyle=c.fillStyle=s.c;c.lineWidth=2*d;c.setLineDash(s.dash?[5*d,4*d]:[]);
+  if(s.pts){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),(s.r||3)*d,0,7);c.fill()}}
+  else{c.beginPath();let on=false;for(let i=0;i<s.x.length;i++){const py=Y(s.y[i]);if(!isFinite(py)){on=false;continue}on?c.lineTo(X(s.x[i]),py):c.moveTo(X(s.x[i]),py);on=true}c.stroke()}}
+ c.setLineDash([]);if(o.vline!=null){c.strokeStyle=ink;c.setLineDash([4*d,4*d]);c.lineWidth=d;c.beginPath();c.moveTo(X(o.vline),T);c.lineTo(X(o.vline),H-B);c.stroke();c.setLineDash([])}
+ if(o.over)o.over(c,X,Y,d);c.restore();
+ let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
+ return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
+const PRE={
+ 'Catalyst particle':{d:3,v:2,c:30,dc:1e6,T:60,k:300,t:.1,n:'Metal particle on an oxide in gas, tolerant to the beam.'},
+ 'Liquid cell':{d:10,v:20,c:15,dc:5e3,T:60,k:30,t:.1,n:'Growing nanocrystals. The liquid and two windows take away contrast, and radiolysis limits the dose.'},
+ 'Dislocation glide':{d:8,v:200,c:40,dc:1e6,T:20,k:200,t:.01,n:'A strong diffraction-contrast line in a metal foil, moving quickly between pinning points.'},
+ 'Beam-sensitive framework':{d:5,v:.5,c:10,dc:20,T:120,k:2,t:.5,n:'A porous framework loses crystallinity after a few tens of e⁻/Å².'}};
+let k=300,tau=.1; // dose rate e/Å2/s, frame time s
+const KR=[.1,1e5],TR=[1e-4,10],N=128;
+const val=()=>({d:10**num('d'),v:10**num('v'),c:num('c')/100,dc:10**num('dc'),T:10**num('T')});
+const fmt=v=>v>=1e4||v<.01?v.toExponential(1).replace('e+','×10^').replace('e-','×10^-').replace(/\^(-?\d+)/,(m,e)=>e.replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)])):v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toPrecision(2);
+const ft=t=>t>=1?t.toFixed(1)+' s':t>=1e-3?(t*1e3).toPrecision(2)*1+' ms':(t*1e6).toFixed(0)+' µs';
+const NE=(p,t)=>k*t*100*PI*p.d*p.d/4; // electrons on the object (1 nm² = 100 Å²)
+for(const n in PRE){const b=document.createElement('button');b.textContent=n;b.onclick=()=>load(n);$('pre').append(b)}
+function load(n){const p=PRE[n];$('d').value=Math.log10(p.d);$('v').value=Math.log10(p.v);$('c').value=p.c;$('dc').value=Math.log10(p.dc);$('T').value=Math.log10(p.T);k=p.k;tau=p.t;out('pnote',p.n);[...$('pre').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===n));init();req()}
+let P=[],hist=[],clock=0;
+function init(){P=[];for(let i=0;i<4;i++){const a=2*PI*rnd();P.push({x:(i%2+.5)/2,y:(Math.floor(i/2)+.5)/2,a})}hist=[]}
+const fov=p=>p.d*8;
+let geo;
+function draw(){const p=val();out('do',p.d.toFixed(1)+' nm');out('vo',fmt(p.v)+' nm/s');out('co',num('c')+' %');out('dco',fmt(p.dc)+' e⁻/Å²');out('To',p.T>=120?(p.T/60).toFixed(0)+' min':p.T.toFixed(0)+' s');
+ const need=25/(p.c*p.c)/(100*PI*p.d*p.d/4),tb=.5*p.d/p.v,kd=p.dc/p.T; // dose per frame for SNR 5, blur limit, dose-rate limit
+ const xs=[],rose=[];for(let e=-4;e<=1.001;e+=.05){xs.push(10**e);rose.push(need/10**e)}
+ geo=plot($('map'),{x:TR,y:KR,xlog:1,ylog:1,xl:'Frame time (s)  ·  vertical: dose rate (e⁻/Å²/s)',series:[],
+  under(c,X,Y,d){const t0=Math.max(TR[0],need/kd);if(tb>t0){c.fillStyle='rgba(31,157,118,.28)';c.beginPath();c.moveTo(X(t0),Y(kd));c.lineTo(X(tb),Y(kd));c.lineTo(X(tb),Y(Math.max(need/tb,1e-9)));if(t0===TR[0])c.lineTo(X(t0),Y(need/t0));c.closePath();c.fill()}
+   const ln=(x0,y0,x1,y1,s,t,tx,ty,al)=>{c.strokeStyle=c.fillStyle=s;c.lineWidth=2*d;c.beginPath();c.moveTo(X(x0),Y(y0));c.lineTo(X(x1),Y(y1));c.stroke();c.textAlign=al;c.fillText(t,tx,ty)};
+   ln(TR[0],need/TR[0],TR[1],need/TR[1],col('--acc'),'',0,0,'left');ln(TR[0],kd,TR[1],kd,PINK,'damages above',X(1.4e-4),Y(kd)-6*d,'left');
+   if(tb<TR[1]){const right=X(tb)<X(1);ln(tb,KR[0],tb,KR[1],ORANGE,right?'blurs →':'blurs →',right?X(tb)+6*d:X(tb)-6*d,Y(3e4),right?'left':'right')}
+   c.fillStyle=col('--acc');const yl=1,tl=need/yl;if(tl>TR[0]*3&&tl<TR[1]){c.textAlign='right';c.fillText('too noisy below',X(tl)-8*d,Y(yl)+4*d)}else{c.textAlign='left';c.fillText(need/TR[0]>KR[1]?'':'too noisy below the blue line',X(1.4e-4),Y(.16))}},
+  over(c,X,Y,d){c.fillStyle=col('--ink');c.strokeStyle=col('--bg');c.lineWidth=2.5*d;c.beginPath();c.arc(X(tau),Y(k),8*d,0,7);c.fill();c.stroke()}});
+ const t=$('avg').checked?8*tau:tau,ne=NE(p,t),blur=p.v*t/p.d,snr=p.c*Math.sqrt(ne)/Math.sqrt(1+blur),D=k*p.T;
+ $('r1').firstChild.nodeValue=fmt(ne);$('r2').firstChild.nodeValue=snr.toFixed(1);$('r3').firstChild.nodeValue=blur<.01?'< 0.01':blur.toFixed(2);$('r4').firstChild.nodeValue=fmt(D);
+ const bad=[];if(p.c*Math.sqrt(ne)<5)bad.push('too noisy to see the object');if(blur>.5)bad.push('blurred');if(D>p.dc)bad.push(`over the critical dose after ${ft(p.dc/k)}`);
+ const open=tb>need/kd;out('verdict',(bad.length?'This setting is '+bad.join(', ')+'. ':'This setting works. ')+(open?'':'No setting satisfies all three limits for this experiment.'));
+ out('mcap',`Frame time ${ft(tau)} · ${fmt(k)} e⁻/Å²/s`);out('mcap2',fov(p).toFixed(0)+' nm across');frame(p)}
+// one detector frame: discs smeared along their path, then Poisson noise
+function frame(p){const px=fov(p)/N,n0=k*tau*100*px*px,R=p.d/2/px,sub=Math.max(1,Math.min(24,Math.ceil(p.v*tau/px))),f=new Float32Array(N*N).fill(1);
+ // damage: contrast fades once the critical dose has been passed
+ const D=k*clock,fade=Math.exp(-Math.max(0,D/p.dc-.5));
+ for(const q of P)for(let s=0;s<sub;s++){const L=p.v*tau*(s/sub-.5)/px,cx=q.x*N+L*Math.cos(q.a),cy=q.y*N+L*Math.sin(q.a);
+  for(let j=Math.floor(cy-R-1);j<=cy+R+1;j++)for(let i=Math.floor(cx-R-1);i<=cx+R+1;i++){const e=Math.max(0,Math.min(1,R+.5-Math.hypot(i+.5-cx,j+.5-cy)));if(e)f[((j%N+N)%N)*N+(i%N+N)%N]-=p.c*fade*e/sub}}
+ const g=new Float32Array(N*N);for(let i=0;i<N*N;i++)g[i]=poisson(n0*Math.max(0,f[i]));
+ hist.push(g);if(hist.length>8)hist.shift();const use=$('avg').checked?hist:[g],m=n0*use.length,sd=Math.sqrt(m)*2.2+m*.35;
+ paint($('mov'),N,N,i=>{let s=0;for(const h of use)s+=h[i];return Math.max(0,Math.min(255,150+110*(s-m)/sd))},false)}
+// playback: at most 12 frames/s are shown; motion follows real time, slowed when the object would jump
+let last=0;function tick(now){if(now-last>85&&!document.hidden){last=now;const p=val(),adv=Math.min(p.v*Math.max(tau,.085),p.d*.6)/fov(p);clock=(clock+Math.max(tau,.085))%p.T;
+  for(const q of P){q.x=(q.x+adv*Math.cos(q.a)+1)%1;q.y=(q.y+adv*Math.sin(q.a)+1)%1;q.a+=.25*randn()}frame(p)}requestAnimationFrame(tick)}
+drag($('map'),(x,y)=>{const[a,b]=geo.inv(x,y);tau=Math.max(TR[0],Math.min(TR[1],a));k=Math.max(KR[0],Math.min(KR[1],b));hist=[];clock=0;req()});
+$('map').addEventListener('keydown',e=>{const m={ArrowLeft:[1/1.2,1],ArrowRight:[1.2,1],ArrowUp:[1,1.2],ArrowDown:[1,1/1.2]}[e.key];if(!m)return;e.preventDefault();tau=Math.max(TR[0],Math.min(TR[1],tau*m[0]));k=Math.max(KR[0],Math.min(KR[1],k*m[1]));hist=[];req()});
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',()=>{hist=[];clock=0;req()}));
+watch('mov','map');load('Liquid cell');requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

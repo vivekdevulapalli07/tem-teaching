@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virtual detector lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#real,#pat{aspect-ratio:1}
+</style>
+</head>
+<body>
+<header>
+<h1>Virtual detector lab</h1>
+<p>A 4D-STEM scan keeps the whole diffraction pattern at every probe position. Move the probe to read patterns, and move the detector to decide, after the experiment, what kind of image it was.</p>
+</header>
+<main>
+<div class="scr"><canvas id="real" class="pick" tabindex="0" role="application" aria-label="Virtual image; drag to move the probe"></canvas><div class="cap" id="rcap">Virtual image · drag the probe</div><div class="cap2">200 nm across</div></div>
+<div class="scr"><canvas id="pat" class="pick" tabindex="0" role="application" aria-label="Diffraction pattern; drag to move the detector"></canvas><div class="cap" id="pcap"></div><div class="cap2" id="pcap2"></div></div>
+<div class="ctl">
+ <div class="row"><span class="lab">Detector</span><div class="seg"><button id="bf">Bright field</button><button id="adf">Annular dark field</button><button id="vdf">Disc on a spot</button></div>
+  <label for="r1">Inner radius <output id="r1o"></output></label><input type="range" id="r1" min="0" max="25" step="0.1" value="0">
+  <label for="r2">Outer radius <output id="r2o"></output></label><input type="range" id="r2" min="0.5" max="30" step="0.1" value="2"></div>
+ <div class="row"><span class="lab">Pattern shown</span><div class="seg" id="pm"><button data-p="probe" aria-pressed="true">At the probe</button><button data-p="mean" aria-pressed="false">Mean</button><button data-p="max" aria-pressed="false">Maximum</button></div>
+  <label for="al">Convergence semi-angle <output id="alo"></output></label><input type="range" id="al" min="0.5" max="6" step="0.1" value="1.5">
+  <label for="ne">Electrons per probe position <output id="neo"></output></label><input type="range" id="ne" min="1.5" max="6" step="0.05" value="4.5"></div>
+ <div class="row"><span class="lab">Plan the scan</span><div class="g2" style="gap:8px"><select id="sc" aria-label="Scan points"><option>128</option><option selected>256</option><option>512</option><option>1024</option></select><select id="dp" aria-label="Detector pixels"><option>128</option><option selected>256</option><option>512</option></select></div>
+  <select id="fps" aria-label="Frame rate"><option value="100">100 patterns/s</option><option value="1000" selected>1 000 patterns/s</option><option value="10000">10 000 patterns/s</option><option value="100000">100 000 patterns/s</option></select>
+  <dl class="read" id="read"></dl></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>One dataset, many images</h2><p>A virtual image is the sum of each pattern over the detector you draw. Bright field, dark field and annular images all come from the same scan, so they are perfectly registered with each other.</p></div>
+<div><h2>Discs or spots</h2><p>A small convergence angle gives sharp, separate spots and a large probe: good for orientation and strain. A large angle gives a small probe and overlapping discs, which is where phase-contrast methods start.</p></div>
+<div><h2>Look before you mask</h2><p>The mean pattern shows what is common. The maximum pattern shows what is rare, such as the weak superlattice spots of a few small precipitates.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Place a disc on one bright spot of a grain. Which grains light up, and why sometimes more than one?</li><li>One grain contains ordered precipitates (Al₃Sc type) that are almost invisible in bright field. Find their spots, then map them.</li><li>Image the amorphous patch with a ring that avoids the crystal spots.</li><li>Lower the electrons per position until your precipitate image fails. Would the bright-field image still work?</li></ol></div>
+</section>
+<footer>200 kV, fcc Al grains, 50 nm foil. Spots are kinematical with relrod broadening, plus diffuse scattering. The specimen also holds a hole, an amorphous patch and L1₂ precipitates. Broadening of real-space features by the probe is not applied; its size is given in the readout. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// draw a w x h field as an image filling the canvas; rgb(v,i) returns [r,g,b] or a grey level 0..255
+const tmpC=document.createElement('canvas');
+function paint(cv,w,h,rgb,smooth=true){const d=fit(cv);tmpC.width=w;tmpC.height=h;const t=tmpC.getContext('2d'),id=t.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const c=rgb(i),p=4*i;if(typeof c==='number')id.data[p]=id.data[p+1]=id.data[p+2]=c;else{id.data[p]=c[0];id.data[p+1]=c[1];id.data[p+2]=c[2]}id.data[p+3]=255}
+ t.putImageData(id,0,0);const x=cv.getContext('2d');x.imageSmoothingEnabled=smooth;x.drawImage(tmpC,0,0,cv.width,cv.height);return[x,d]}
+const range=(a,lo=0,hi=1)=>{const s=Float64Array.from(a).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*(s.length-1)))];const l=q(lo),h=q(hi);return[l,h>l?h:l+1e-12]};
+const N=128,M=96,LAM=lam(200)*10,GM=1.25,A0=4.05; // N: pattern px, M: scan px, Å, Å⁻¹ half width
+const px=2*GM/N,mr=LAM*1e3; // 1/Å per px; mrad per 1/Å
+rnd=mulberry(21);
+// grains: [zone axis, in-plane rotation (deg), small tilts (mrad)]
+const GR=[[[0,0,1],12,2,1],[[0,1,1],40,3,-4],[[1,1,1],5,-3,2],[[1,1,2],70,4,3],[[0,1,1],115,-5,2],[[0,0,1],55,5,-3],[[0,1,3],20,2,5]];
+const norm=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function spots(g,sl){const[u,rot,tx,ty]=g,z=norm(u),e1=norm(cross(Math.abs(z[0])<.9?[1,0,0]:[0,1,0],z)),e2=cross(z,e1),c=Math.cos(rot*PI/180),s=Math.sin(rot*PI/180),R=[];
+ for(let h=-5;h<=5;h++)for(let k=-5;k<=5;k++)for(let l=-5;l<=5;l++){const fcc=(h+k)%2===0&&(k+l)%2===0;if((!h&&!k&&!l)||(sl?fcc:!fcc))continue;const G=[h/A0,k/A0,l/A0],a=dot(G,e1),b=dot(G,e2),x=a*c-b*s,y=a*s+b*c;if(Math.hypot(x,y)>GM*1.1)continue;
+  const g2=dot(G,G),sg=dot(G,z)-LAM*g2/2+(x*tx+y*ty)*1e-3,q=PI*sg*500*.45,sn=Math.abs(q)<1e-6?1:(Math.sin(q)/q)**2;const I=(sl?.012:.085)*Math.exp(-2*g2)*(.12*Math.exp(-((sg/.012)**2))+.88*sn);if(I>2e-5)R.push([x,y,I])}return R}
+const S=GR.map(g=>spots(g,false)),SL=spots(GR[0],true); // per grain; superlattice spots of the precipitates in grain 0
+// specimen: Voronoi grains, precipitates in grain 0, amorphous patch, hole
+const cls=new Uint8Array(M*M),thk=new Float32Array(M*M),AM=8,HO=9,PR=7;
+{const c=[[.34,.42],[.8,.2],[.85,.62],[.55,.88],[.1,.88],[.55,.08],[.08,.1]],pr=[];while(pr.length<11){const x=.34+(rnd()-.5)*.42,y=.42+(rnd()-.5)*.46;if(pr.every(p=>Math.hypot(p[0]-x,p[1]-y)>.07))pr.push([x,y,.014+.012*rnd()])}
+ for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=(i+.5)/M,y=(j+.5)/M,w=.02*Math.sin(17*y+3*x)+.012*Math.sin(31*x);let b=0,m=9;c.forEach((q,n)=>{const d=Math.hypot(x+w-q[0],y+w-q[1]);if(d<m){m=d;b=n}});
+  if(b===0&&pr.some(p=>Math.hypot(x-p[0],y-p[1])<p[2]))b=PR;if(Math.hypot((x-.78)*1,(y-.86)*1.2)<.13)b=AM;if(Math.hypot(x-.12+.02*Math.sin(9*y),y-.52)<.085)b=HO;cls[j*M+i]=b;thk[j*M+i]=.85+.3*x}}
+let P=[],D,key='',mode='probe',pr=[.33,.4],det=[0,0],img=new Float32Array(M*M);
+// class patterns: scattered part per class and the direct disc, for the current disc radius
+function build(){const R=Math.max(1.05,num('al')/mr/px);D=new Float32Array(N*N);const area=PI*R*R,disc=(a,x,y,I)=>{const cx=N/2+x/px,cy=N/2-y/px;for(let j=Math.max(0,Math.floor(cy-R-1));j<=Math.min(N-1,cy+R+1);j++)for(let i=Math.max(0,Math.floor(cx-R-1));i<=Math.min(N-1,cx+R+1);i++){const w=Math.max(0,Math.min(1,R+.5-Math.hypot(i+.5-cx,j+.5-cy)));if(w)a[j*N+i]+=I*w/area}};
+ disc(D,0,0,1);P=[];for(let c=0;c<=9;c++){const a=new Float32Array(N*N);if(c<9)for(let j=0;j<N;j++)for(let i=0;i<N;i++){const g=Math.hypot(i+.5-N/2,j+.5-N/2)*px;a[j*N+i]=c===AM?(1.1e-5*Math.exp(-g*2.5)+5.5e-5*Math.exp(-(((g-.42)/.07)**2))+2e-5*Math.exp(-(((g-.76)/.1)**2))):1.6e-5*Math.exp(-g*3)}
+  if(c<7)for(const q of S[c])disc(a,...q);if(c===PR){for(const q of S[0])disc(a,q[0],q[1],q[2]*.97);for(const q of SL)disc(a,...q)}P.push(a)}}
+const tot=[];const pix=(c,t,i)=>P[c][i]*t+D[i]*Math.max(.05,1-tot[c]*t);
+const mask=()=>{const a=num('r1')/mr,b=num('r2')/mr,m=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const r=Math.hypot((i+.5-N/2)*px-det[0],(N/2-j-.5)*px-det[1]);if(r>=a&&r<=b)m.push(j*N+i)}return m};
+function draw(){if(num('r2')<=num('r1'))$('r2').value=num('r1')+.5;const k=$('al').value;if(k!==key){build();for(let c=0;c<10;c++)tot[c]=P[c].reduce((a,b)=>a+b,0);key=k}
+ const ne=10**num('ne'),m=mask(),sP=[],sD=m.reduce((a,i)=>a+D[i],0);for(let c=0;c<10;c++)sP.push(m.reduce((a,i)=>a+P[c][i],0));
+ rnd=mulberry(5);for(let i=0;i<M*M;i++){const c=cls[i],t=thk[i];img[i]=poisson(ne*(sP[c]*t+sD*Math.max(.05,1-tot[c]*t)))}
+ let[lo,hi]=range(img,.005,.995);if(hi-lo<1)hi=lo+1;const[x,d]=paint($('real'),M,M,i=>Math.max(0,Math.min(255,255*(img[i]-lo)/(hi-lo))),false);
+ const W=$('real').width,cx=pr[0]*W,cy=pr[1]*W;x.strokeStyle='#ff4f8b';x.lineWidth=2*d;x.beginPath();x.arc(cx,cy,8*d,0,7);x.moveTo(cx-15*d,cy);x.lineTo(cx-8*d,cy);x.moveTo(cx+8*d,cy);x.lineTo(cx+15*d,cy);x.stroke();
+ const ip=Math.min(M-1,Math.floor(pr[1]*M))*M+Math.min(M-1,Math.floor(pr[0]*M)),v=new Float32Array(N*N),cnt=new Array(10).fill(0);cls.forEach(c=>cnt[c]++);
+ for(let i=0;i<N*N;i++){if(mode==='probe')v[i]=poisson(ne*pix(cls[ip],thk[ip],i));else if(mode==='mean'){let s=0;for(let c=0;c<10;c++)s+=cnt[c]*pix(c,1,i);v[i]=ne*s/M/M}else{let s=0;for(let c=0;c<10;c++)s=Math.max(s,pix(c,1.1,i));v[i]=ne*s}}
+ const ref=ne*6e-3/Math.max(1,(num('al')/mr/px)**2*PI)*4,lg=Math.log(1+ref/(ne*3e-5+.3));const[y,e]=paint($('pat'),N,N,i=>Math.min(255,255*Math.log(1+v[i]/(ne*3e-5+.3))/lg));
+ const V=$('pat').width,q=V/2/GM;y.strokeStyle='#dcf46e';y.lineWidth=2*e;y.fillStyle='rgba(220,244,110,.16)';y.beginPath();const X=V/2+det[0]*q,Y=V/2-det[1]*q,r2=num('r2')/mr*q,r1=num('r1')/mr*q;y.arc(X,Y,r2,0,7);y.moveTo(X+r1,Y);y.arc(X,Y,r1,0,7,true);y.fill('evenodd');y.beginPath();y.arc(X,Y,r2,0,7);y.stroke();if(r1>0){y.beginPath();y.arc(X,Y,r1,0,7);y.stroke()}
+ const nm=['Grain 1','Grain 2','Grain 3','Grain 4','Grain 5','Grain 6','Grain 7','Precipitate','Amorphous','Hole'];
+ out('pcap',(mode==='probe'?'Pattern at the probe: '+nm[cls[ip]]:mode==='mean'?'Mean of all patterns':'Maximum of all patterns')+' · log scale');const gd=Math.hypot(...det);out('pcap2',gd<.02?'Detector centred':`Detector at ${(gd*mr).toFixed(1)} mrad, d = ${(1/gd).toFixed(2)} Å`);
+ out('r1o',num('r1').toFixed(1)+' mrad');out('r2o',num('r2').toFixed(1)+' mrad');out('alo',num('al').toFixed(1)+' mrad');out('neo',ne>=1e4?(ne/1e3).toFixed(0)+' 000':ne.toFixed(0));
+ const sc=num('sc'),dp=num('dp'),by=sc*sc*dp*dp*2,sec=sc*sc/num('fps');rows('read',[['Data at 16 bit',by>=1e12?(by/1e12).toFixed(1)+' TB':(by/1e9).toFixed(1)+' GB'],['Scan time',sec<90?sec.toFixed(1)+' s':(sec/60).toFixed(0)+' min'],['Probe size 0.61λ/α',(.061*LAM/num('al')*1e3).toFixed(2)+' nm']])}
+$('sc').setAttribute('title','scan points per side');[...$('sc').options].forEach(o=>{o.value=o.text;o.text=o.text+'² points'});[...$('dp').options].forEach(o=>{o.value=o.text;o.text=o.text+'² pixels'});
+drag($('real'),(x,y)=>{pr=[x,y];req()});drag($('pat'),(x,y)=>{det=[(2*x-1)*GM,(1-2*y)*GM];if(Math.hypot(...det)<.03)det=[0,0];req()});
+const keys=(id,f)=>$(id).addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(m){e.preventDefault();f(...m);req()}});
+keys('real',(a,b)=>pr=[Math.max(0,Math.min(.999,pr[0]+a/M)),Math.max(0,Math.min(.999,pr[1]+b/M))]);keys('pat',(a,b)=>det=[det[0]+a*.01,det[1]-b*.01]);
+const setD=(c,a,b)=>{det=c;$('r1').value=a;$('r2').value=b;req()};
+$('bf').onclick=()=>setD([0,0],0,num('al')+.5);$('adf').onclick=()=>setD([0,0],num('al')+3,30);
+// strongest diffracted spot of the grain under the probe
+$('vdf').onclick=()=>{const ip=Math.floor(pr[1]*M)*M+Math.floor(pr[0]*M),c=cls[ip],s=c<7?S[c]:c===PR?SL:S[1],b=s.reduce((a,q)=>q[2]>a[2]?q:a);setD([b[0],b[1]],0,num('al')+.4)};
+$('pm').querySelectorAll('button').forEach(b=>b.onclick=()=>{mode=b.dataset.p;$('pm').querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q===b));req()});
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',req));watch('real','pat');req();
+}
+</script>
+</body>
+</html>
