@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zemlin tableau lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#tab,#pp,.pad canvas{aspect-ratio:1}.pad{display:grid;gap:4px}.pad canvas{background:var(--bg);border:1px solid var(--line);border-radius:10px}
+#ok{font-weight:600}
+</style>
+</head>
+<body>
+<header>
+<h1>Zemlin tableau lab</h1>
+<p>A corrector is only as good as its alignment. Each tile is the diffractogram of a thin amorphous film taken with the beam tilted in that direction. Read the distortions, then drag the corrector knobs until every tile looks the same.</p>
+</header>
+<main>
+<div class="scr"><canvas id="tab" aria-label="Zemlin tableau of diffractograms"></canvas><div class="cap">Tableau · tilt direction = tile position</div><div class="cap2" id="tcap"></div></div>
+<div class="side">
+ <div class="g2 m1">
+  <div class="scr"><canvas id="pp" aria-label="Phase plate"></canvas><div class="cap">Phase plate, ±40 mrad</div><div class="cap2">○ π/4 limit</div></div>
+  <div class="ctl" style="grid-column:auto;grid-template-columns:minmax(0,1fr)">
+   <div class="big"><div id="rq">–<span>Flat out to (mrad)</span></div><div id="rd">–<span>Matching resolution</span></div></div>
+   <p class="hint" id="ok" role="status"></p>
+   <dl class="read" id="read"></dl>
+  </div>
+ </div>
+ <div class="ctl" style="grid-column:auto;grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="pad"><span class="lab">A₁ stigmator</span><canvas id="pA1" class="pick" tabindex="0" role="application" aria-label="Two-fold astigmatism corrector, arrow keys move it"></canvas><output id="oA1" class="hint"></output></div>
+  <div class="pad"><span class="lab">B₂ coma (beam tilt)</span><canvas id="pB2" class="pick" tabindex="0" role="application" aria-label="Coma corrector, arrow keys move it"></canvas><output id="oB2" class="hint"></output></div>
+  <div class="pad"><span class="lab">A₂ three-fold</span><canvas id="pA2" class="pick" tabindex="0" role="application" aria-label="Three-fold corrector, arrow keys move it"></canvas><output id="oA2" class="hint"></output></div>
+  <div class="row full"><label for="C3">C₃ hexapole strength <output id="C3o"></output></label><input type="range" id="C3" min="-1500" max="1500" step="1" value="0"></div>
+ </div>
+</div>
+<div class="ctl">
+ <div class="row"><span class="lab">Start from a misaligned corrector</span><div class="seg"><button data-m="A1">Only A₁</button><button data-m="B2">Only coma</button><button data-m="A2">Only A₂</button><button data-m="C3">Only C₃</button><button data-m="all">Everything</button></div></div>
+ <div class="row"><label for="tilt">Outer tilt <output id="tilto"></output></label><input type="range" id="tilt" min="6" max="36" step="1" value="20"><label for="df">Defocus of the tableau <output id="dfo"></output></label><input type="range" id="df" min="-500" max="-60" step="5" value="-220"></div>
+ <div class="row"><span class="lab">Let the software measure it</span><div class="seg"><button id="meas">Measure tableau</button><button id="appl" disabled>Apply correction</button></div><p class="hint" id="mres">Fits C₁ and A₁ in every tile, then solves for the rest. Measurement noise is included.</p></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>One tile</h2><p>A tile shows only the defocus and two-fold astigmatism that the beam sees at its tilt. Round rings mean no astigmatism, ellipses or crosses mean some. Coma and three-fold astigmatism are invisible in the central tile alone.</p></div>
+<div><h2>All tiles</h2><p>Tilt turns higher orders into C₁ and A₁. Coma makes opposite tiles differ in defocus. Three-fold astigmatism gives opposite tiles crossed astigmatism. C₃ changes all outer tiles the same way, in proportion to tilt squared.</p></div>
+<div><h2>Why bigger tilts</h2><p>The induced C₁ and A₁ from C₃ grow with τ², and from A₂ and B₂ with τ. A larger outer tilt measures them more precisely, until the rings crowd together and cannot be fitted.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Load Only coma. Find the axis along which opposite tiles differ most, then move the B₂ knob along one direction at a time until they match.</li><li>Load Only A₂ and look at the central tile. Would a perfectly stigmated image have warned you?</li><li>Load Everything and correct by hand in the order A₁, B₂, A₂, C₃. Then check your answer with Measure tableau.</li><li>Measure at 8 mrad and at 30 mrad outer tilt. Which coefficient improves most, and why?</li></ol></div>
+</section>
+<footer>300 kV. Aberrations follow the Haider/Uhlemann notation, with C₁(τ) = C₁ + 4Re(B₂τ) + 2C₃|τ|² and A₁(τ) = A₁ + 2B̄₂τ + 2A₂τ̄ + C₃τ². Tiles show sin² of the even part of the aberration function to 8 mrad, with a damping envelope. Terms above C₃ are left out. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// line chart. o: {x:[lo,hi],y:[lo,hi],xl,yl,xlog,ylog,xt,yt,series:[{x,y,c,n,pts,dash}],vline}
+function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),L=46*d,B=32*d,T=10*d,R=12*d,ink=col('--ink'),mut=col('--mut');
+ const lx=o.xlog?Math.log10:v=>v,ly=o.ylog?Math.log10:v=>v,x0=lx(o.x[0]),x1=lx(o.x[1]),y0=ly(o.y[0]),y1=ly(o.y[1]);
+ const X=v=>L+(lx(v)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(ly(v)-y0)/(y1-y0))*(H-T-B);
+ c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.lineWidth=d;c.strokeStyle='rgba(128,128,128,.3)';c.fillStyle=mut;
+ const auto=(a,b,lg)=>{if(lg){const r=[];for(let e=Math.ceil(a-1e-9);e<=b+1e-9;e++)r.push(10**e);return r}const s=(b-a)/4,m=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(q=>q*m>=s)*m,r=[];for(let v=Math.ceil(a/k-1e-9)*k;v<=b+1e-9*k;v+=k)r.push(Math.abs(v)<k*1e-6?0:v);return r};
+ const lab=(v,lg)=>lg&&(v>=1e4||v<1e-2)?'10'+String(Math.round(Math.log10(v))).replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)]):String(+v.toPrecision(3)).replace('-','−');
+ c.textAlign='right';for(const v of o.yt||auto(y0,y1,o.ylog)){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(lab(v,o.ylog),L-6*d,Y(v)+4*d)}
+ c.textAlign='center';for(const v of o.xt||auto(x0,x1,o.xlog)){c.fillText(lab(v,o.xlog),Math.min(X(v),W-R-6*d),H-B+14*d)}
+ c.fillText(o.xl,(L+W-R)/2,H-3*d);
+ c.save();c.beginPath();c.rect(L,T,W-L-R,H-T-B);c.clip();if(o.under)o.under(c,X,Y,d);
+ for(const s of o.series){c.strokeStyle=c.fillStyle=s.c;c.lineWidth=2*d;c.setLineDash(s.dash?[5*d,4*d]:[]);
+  if(s.pts){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),(s.r||3)*d,0,7);c.fill()}}
+  else{c.beginPath();let on=false;for(let i=0;i<s.x.length;i++){const py=Y(s.y[i]);if(!isFinite(py)){on=false;continue}on?c.lineTo(X(s.x[i]),py):c.moveTo(X(s.x[i]),py);on=true}c.stroke()}}
+ c.setLineDash([]);if(o.vline!=null){c.strokeStyle=ink;c.setLineDash([4*d,4*d]);c.lineWidth=d;c.beginPath();c.moveTo(X(o.vline),T);c.lineTo(X(o.vline),H-B);c.stroke();c.setLineDash([])}
+ if(o.over)o.over(c,X,Y,d);c.restore();
+ let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
+ return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
+const LAM=lam(300),T=.008; // nm, tile radius rad
+const LIM={A1:100,B2:3,A2:3}; // knob ranges: nm, µm, µm
+let mis={A1:[0,0],B2:[0,0],A2:[0,0],C3:0},kn={A1:[0,0],B2:[0,0],A2:[0,0]},est=null;
+const net=()=>({A1:[mis.A1[0]+kn.A1[0],mis.A1[1]+kn.A1[1]],B2:[(mis.B2[0]+kn.B2[0])*1e3,(mis.B2[1]+kn.B2[1])*1e3],A2:[(mis.A2[0]+kn.A2[0])*1e3,(mis.A2[1]+kn.A2[1])*1e3],C3:(mis.C3+num('C3'))*1e3}); // nm
+// effective defocus and two-fold astigmatism at beam tilt (x,y) in rad
+function eff(n,x,y){const[bx,by]=n.B2,[ax,ay]=n.A2;return[num('df')+4*(bx*x-by*y)+2*n.C3*(x*x+y*y),
+ n.A1[0]+2*(bx*x+by*y)+2*(ax*x+ay*y)+n.C3*(x*x-y*y), n.A1[1]+2*(bx*y-by*x)+2*(ay*x-ax*y)+2*n.C3*x*y]}
+const tiles=()=>{const t=num('tilt')*1e-3,a=[[0,0,0,0]];for(let i=0;i<6;i++){const p=i*PI/3;a.push([t/2*Math.cos(p),t/2*Math.sin(p),.215*Math.cos(p),.215*Math.sin(p)])}for(let i=0;i<12;i++){const p=i*PI/6;a.push([t*Math.cos(p),t*Math.sin(p),.415*Math.cos(p),.415*Math.sin(p)])}return a};
+const N=96,tc=document.createElement('canvas');tc.width=tc.height=N;const tx=tc.getContext('2d');
+function tile(c,a1,a2){const id=tx.createImageData(N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=(i+.5)/N*2-1,v=1-(j+.5)/N*2,r2=u*u+v*v,p=4*(j*N+i);if(r2>1)continue;
+  const x=u*T,y=v*T,W=.5*c*(x*x+y*y)+.5*(a1*(x*x-y*y)+a2*2*x*y),s=Math.sin(2*PI/LAM*W),g=30+225*s*s*Math.exp(-1.6*r2)*(r2<.004?0:1);id.data[p]=id.data[p+1]=id.data[p+2]=g;id.data[p+3]=255}
+ tx.putImageData(id,0,0);return tc}
+function chi(n,x,y){const r2=x*x+y*y,x2=x*x-y*y,y2=2*x*y,x3=x2*x-y2*y,y3=x2*y+y2*x;return 2*PI/LAM*(.5*(n.A1[0]*x2+n.A1[1]*y2)+(n.B2[0]*x-n.B2[1]*y)*r2+(n.A2[0]*x3+n.A2[1]*y3)/3+n.C3*r2*r2/4)}
+function flat(n){for(let t=.5;t<=60;t+=.25)for(let i=0;i<48;i++){const p=i*PI/24;if(Math.abs(chi(n,t*1e-3*Math.cos(p),t*1e-3*Math.sin(p)))>PI/4)return t}return 60}
+function draw(){const n=net();out('tilto',num('tilt')+' mrad');out('dfo',num('df')+' nm');out('C3o',num('C3')+' µm');
+ {const cv=$('tab'),d=fit(cv),W=cv.width,c=cv.getContext('2d');c.clearRect(0,0,W,W);const D=W*.152;for(const[x,y,px,py]of tiles()){const e=eff(n,x,y);c.drawImage(tile(...e),W/2+px*W-D/2,W/2-py*W-D/2,D,D)}out('tcap','outer ring '+num('tilt')+' mrad')}
+ const q=flat(n);
+ {const cv=$('pp'),d=fit(cv),W=cv.width,c=cv.getContext('2d'),M=120,id=tx.createImageData(M,M),mx=.04;for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=((i+.5)/M*2-1)*mx,y=(1-(j+.5)/M*2)*mx,p=4*(j*M+i);if(x*x+y*y>mx*mx)continue;const g=128+127*Math.cos(chi(n,x,y));id.data[p]=id.data[p+1]=id.data[p+2]=g;id.data[p+3]=255}
+  const o=document.createElement('canvas');o.width=o.height=M;o.getContext('2d').putImageData(id,0,0);c.clearRect(0,0,W,W);c.drawImage(o,0,0,W,W);c.strokeStyle='#dcf46e';c.lineWidth=2*d;c.beginPath();c.arc(W/2,W/2,Math.min(1,q/40)*W/2,0,7);c.stroke()}
+ $('rq').firstChild.nodeValue=q>=60?'> 60':q.toFixed(1);$('rd').firstChild.nodeValue=(q>=60?'< ':'')+(LAM/q*1e6).toFixed(0)+' pm';
+ out('ok',q>=25?'Aligned: flat beyond 25 mrad.':q>=15?'About as good as the eye can do. Try the software for the rest.':'Not aligned yet.');
+ rows('read',[['Goal by hand','15 mrad'],['Goal with software','25 mrad'],['Uncorrected lens','about '+flat({A1:[0,0],B2:[0,0],A2:[0,0],C3:1.2e6}).toFixed(0)+' mrad']]);
+ for(const k of['A1','B2','A2']){const cv=$('p'+k),d=fit(cv),W=cv.width,c=cv.getContext('2d');c.clearRect(0,0,W,W);c.strokeStyle='rgba(128,128,128,.35)';c.lineWidth=d;c.beginPath();c.moveTo(W/2,0);c.lineTo(W/2,W);c.moveTo(0,W/2);c.lineTo(W,W/2);c.stroke();const x=W/2+kn[k][0]/LIM[k]*W/2,y=W/2-kn[k][1]/LIM[k]*W/2;c.fillStyle=PINK;c.beginPath();c.arc(x,y,7*d,0,7);c.fill();
+  out('o'+k,k==='A1'?kn[k].map(v=>v.toFixed(0)).join(', ')+' nm':kn[k].map(v=>v.toFixed(2)).join(', ')+' µm')}
+}
+for(const k of['A1','B2','A2']){const L=LIM[k];drag($('p'+k),(x,y)=>{kn[k]=[(2*x-1)*L,(1-2*y)*L];req()});
+ $('p'+k).addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!m)return;e.preventDefault();const s=L/(e.shiftKey?20:300);kn[k]=kn[k].map((v,i)=>Math.max(-L,Math.min(L,v+m[i]*s)));req()})}
+let seed=3;
+function load(m){rnd=mulberry(seed++);const v=(k,f)=>{const p=2*PI*rnd(),r=LIM[k]*f*(.7+.3*rnd());return[r*Math.cos(p),r*Math.sin(p)]};const a=m==='all';
+ mis={A1:m==='A1'||a?v('A1',a?.3:.45):[0,0],B2:m==='B2'||a?v('B2',a?.35:.6):[0,0],A2:m==='A2'||a?v('A2',a?.35:.6):[0,0],C3:m==='C3'?900:a?Math.round(400+400*rnd())*(rnd()<.5?-1:1):0};
+ kn={A1:[0,0],B2:[0,0],A2:[0,0]};$('C3').value=0;est=null;$('appl').disabled=true;out('mres','Fits C₁ and A₁ in every tile, then solves for the rest. Measurement noise is included.');req()}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>load(b.dataset.m));
+// least squares for [C1, A1x,A1y, B2x,B2y, A2x,A2y, C3] from noisy C1,A1 of each tile
+$('meas').onclick=()=>{const n=net(),M=8,A=[...Array(M)].map(()=>new Float64Array(M+1));const sc=[1,1,1,1e3,1e3,1e3,1e3,1e6];
+ for(const[x,y]of tiles()){const e=eff(n,x,y).map(v=>v+.6*randn());
+  const R=[[1,0,0,4*x,-4*y,0,0,2*(x*x+y*y)],[0,1,0,2*x,2*y,2*x,2*y,x*x-y*y],[0,0,1,2*y,-2*x,-2*y,2*x,2*x*y]];
+  R.forEach((r,q)=>{r=r.map((v,i)=>v*sc[i]);for(let i=0;i<M;i++){for(let j=0;j<M;j++)A[i][j]+=r[i]*r[j];A[i][M]+=r[i]*e[q]}})}
+ for(let i=0;i<M;i++){let p=i;for(let j=i;j<M;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];for(let j=0;j<M;j++)if(j!==i){const f=A[j][i]/A[i][i];for(let k=i;k<=M;k++)A[j][k]-=f*A[i][k]}}
+ const s=A.map((r,i)=>r[M]/r[i]);est=s;$('appl').disabled=false;
+ out('mres',`A₁ ${Math.hypot(s[1],s[2]).toFixed(0)} nm · B₂ ${(Math.hypot(s[3],s[4])*1e3).toFixed(0)} nm · A₂ ${(Math.hypot(s[5],s[6])*1e3).toFixed(0)} nm · C₃ ${(s[7]*1e3).toFixed(0)} µm`)};
+$('appl').onclick=()=>{const s=est;kn.A1=[kn.A1[0]-s[1],kn.A1[1]-s[2]];kn.B2=[kn.B2[0]-s[3],kn.B2[1]-s[4]];kn.A2=[kn.A2[0]-s[5],kn.A2[1]-s[6]];$('C3').value=num('C3')-s[7]*1e3;$('appl').disabled=true;out('mres','Applied. Measure again to see what noise left behind.');req()};
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));
+watch('tab','pp','pA1');load('B2');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dose fractionation lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.g3 canvas{aspect-ratio:1}#g4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:760px){#g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<h1>Dose fractionation lab</h1>
+<p>A fast detector splits one exposure into many frames. That lets you undo drift after the fact, and leave out what radiation damage has already destroyed. Choose how to split the dose and see what comes back.</p>
+</header>
+<main>
+<div class="g3 full" id="g4">
+ <div class="scr"><canvas id="a" aria-label="Sum without alignment"></canvas><div class="cap">Plain sum</div></div>
+ <div class="scr"><canvas id="b" aria-label="Sum after alignment"></canvas><div class="cap">Aligned sum</div></div>
+ <div class="scr"><canvas id="pa" aria-label="Power spectrum of the plain sum"></canvas><div class="cap">Plain: power spectrum</div></div>
+ <div class="scr"><canvas id="pb" aria-label="Power spectrum of the aligned sum"></canvas><div class="cap">Aligned: power spectrum</div></div>
+</div>
+<div class="plot"><h3>Correlation with the undamaged specimen</h3><canvas id="fr"></canvas></div>
+<div class="plot"><h3>Drift: true path and measured path</h3><canvas id="tr"></canvas></div>
+<div class="ctl">
+ <div class="row"><label for="D">Total dose <output id="Do"></output></label><input type="range" id="D" min="5" max="120" step="1" value="50">
+  <label for="F">Number of frames <output id="Fo"></output></label><input type="range" id="F" min="0" max="6.4" step="0.1" value="4.3"></div>
+ <div class="row"><label for="A">Total drift <output id="Ao"></output></label><input type="range" id="A" min="0" max="25" step="0.5" value="10">
+  <label class="chk"><input type="checkbox" id="al" checked> Align the frames</label><label class="chk"><input type="checkbox" id="sm"> Force a smooth path</label></div>
+ <div class="row"><label for="U">Use the dose up to <output id="Uo"></output></label><input type="range" id="U" min="5" max="100" step="1" value="100">
+  <label class="chk"><input type="checkbox" id="dw"> Dose weighting</label><button id="nw">New exposure</button></div>
+ <div class="row full"><div class="big"><div id="r1">–<span>Resolution, plain sum</span></div><div id="r2">–<span>Resolution, aligned sum</span></div><div id="r3">–<span>Dose per frame (e⁻/Å²)</span></div><div id="r4">–<span>Alignment error (rms)</span></div></div></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>Too few, too many</h2><p>With few frames, drift inside each frame stays in the image. With many frames, each one holds too few electrons to be aligned. The best number lies between, and it moves with dose and contrast.</p></div>
+<div><h2>Reading the rings</h2><p>Thon rings come from the contrast transfer function. Drift erases them along the drift direction first. Rings that reach further out after alignment are direct evidence that high-resolution signal was recovered.</p></div>
+<div><h2>Dose weighting</h2><p>Fine detail is destroyed first. Weighting each frame by what still survives at each spatial frequency keeps late frames for contrast and early frames for resolution.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Go from 1 to 80 frames at 50 e⁻/Å². Where does the aligned resolution peak? Where does alignment fail?</li><li>When alignment fails, tick Force a smooth path. Why does that extra knowledge help?</li><li>Raise the dose to 120 with dose weighting off, then use only the first 30%. Which image has the better contrast, and which the better resolution?</li><li>Tick Dose weighting with the full dose. Compare it with both images from the previous step.</li></ol></div>
+</section>
+<footer>300 kV, 1 Å pixels, 128 × 128, underfocus 200 nm, weak-phase object, ideal counting detector with Poisson noise. Signal decays as exp(−D/2Dₑ(k)) with the critical dose Dₑ(k) = 0.245 k^−1.665 + 2.81 e⁻/Å² measured for a protein by Grant and Grigorieff (2015). Alignment is iterative cross-correlation of each frame with the sum of the others. Resolution is the highest frequency with a correlation above 0.2, averaged over neighbouring rings; dips below it are zeros of the transfer function. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// in-place 2D FFT of an n x n complex field (n a power of two); inverse is normalised
+function makeFFT(n){const rev=new Uint32Array(n),lg=Math.log2(n);for(let i=0;i<n;i++){let r=0;for(let b=0;b<lg;b++)if(i>>b&1)r|=1<<(lg-1-b);rev[i]=r}
+ const cs=new Float64Array(n/2),sn=new Float64Array(n/2);for(let i=0;i<n/2;i++){cs[i]=Math.cos(2*PI*i/n);sn[i]=Math.sin(2*PI*i/n)}
+ const a=new Float64Array(n),b=new Float64Array(n);
+ function line(sg){for(let i=0;i<n;i++){const j=rev[i];if(j>i){let t=a[i];a[i]=a[j];a[j]=t;t=b[i];b[i]=b[j];b[j]=t}}
+  for(let s=2;s<=n;s<<=1){const h=s>>1,st=n/s;for(let i=0;i<n;i+=s)for(let k=0;k<h;k++){const wr=cs[k*st],wi=sg*sn[k*st],p=i+k,q=p+h,xr=a[q]*wr-b[q]*wi,xi=a[q]*wi+b[q]*wr;a[q]=a[p]-xr;b[q]=b[p]-xi;a[p]+=xr;b[p]+=xi}}}
+ return(re,im,inv)=>{const sg=inv?1:-1,f=inv?1/n:1;
+  for(let y=0;y<n;y++){const o=y*n;for(let x=0;x<n;x++){a[x]=re[o+x];b[x]=im[o+x]}line(sg);for(let x=0;x<n;x++){re[o+x]=a[x]*f;im[o+x]=b[x]*f}}
+  for(let x=0;x<n;x++){for(let y=0;y<n;y++){a[y]=re[y*n+x];b[y]=im[y*n+x]}line(sg);for(let y=0;y<n;y++){re[y*n+x]=a[y]*f;im[y*n+x]=b[y]*f}}}}
+// draw a w x h field as an image filling the canvas; rgb(v,i) returns [r,g,b] or a grey level 0..255
+const tmpC=document.createElement('canvas');
+function paint(cv,w,h,rgb,smooth=true){const d=fit(cv);tmpC.width=w;tmpC.height=h;const t=tmpC.getContext('2d'),id=t.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const c=rgb(i),p=4*i;if(typeof c==='number')id.data[p]=id.data[p+1]=id.data[p+2]=c;else{id.data[p]=c[0];id.data[p+1]=c[1];id.data[p+2]=c[2]}id.data[p+3]=255}
+ t.putImageData(id,0,0);const x=cv.getContext('2d');x.imageSmoothingEnabled=smooth;x.drawImage(tmpC,0,0,cv.width,cv.height);return[x,d]}
+const range=(a,lo=0,hi=1)=>{const s=Float64Array.from(a).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*(s.length-1)))];const l=q(lo),h=q(hi);return[l,h>l?h:l+1e-12]};
+// line chart. o: {x:[lo,hi],y:[lo,hi],xl,yl,xlog,ylog,xt,yt,series:[{x,y,c,n,pts,dash}],vline}
+function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),L=46*d,B=32*d,T=10*d,R=12*d,ink=col('--ink'),mut=col('--mut');
+ const lx=o.xlog?Math.log10:v=>v,ly=o.ylog?Math.log10:v=>v,x0=lx(o.x[0]),x1=lx(o.x[1]),y0=ly(o.y[0]),y1=ly(o.y[1]);
+ const X=v=>L+(lx(v)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(ly(v)-y0)/(y1-y0))*(H-T-B);
+ c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.lineWidth=d;c.strokeStyle='rgba(128,128,128,.3)';c.fillStyle=mut;
+ const auto=(a,b,lg)=>{if(lg){const r=[];for(let e=Math.ceil(a-1e-9);e<=b+1e-9;e++)r.push(10**e);return r}const s=(b-a)/4,m=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(q=>q*m>=s)*m,r=[];for(let v=Math.ceil(a/k-1e-9)*k;v<=b+1e-9*k;v+=k)r.push(Math.abs(v)<k*1e-6?0:v);return r};
+ const lab=(v,lg)=>lg&&(v>=1e4||v<1e-2)?'10'+String(Math.round(Math.log10(v))).replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)]):String(+v.toPrecision(3)).replace('-','−');
+ c.textAlign='right';for(const v of o.yt||auto(y0,y1,o.ylog)){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(lab(v,o.ylog),L-6*d,Y(v)+4*d)}
+ c.textAlign='center';for(const v of o.xt||auto(x0,x1,o.xlog)){c.fillText(lab(v,o.xlog),Math.min(X(v),W-R-6*d),H-B+14*d)}
+ c.fillText(o.xl,(L+W-R)/2,H-3*d);
+ c.save();c.beginPath();c.rect(L,T,W-L-R,H-T-B);c.clip();if(o.under)o.under(c,X,Y,d);
+ for(const s of o.series){c.strokeStyle=c.fillStyle=s.c;c.lineWidth=2*d;c.setLineDash(s.dash?[5*d,4*d]:[]);
+  if(s.pts){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),(s.r||3)*d,0,7);c.fill()}}
+  else{c.beginPath();let on=false;for(let i=0;i<s.x.length;i++){const py=Y(s.y[i]);if(!isFinite(py)){on=false;continue}on?c.lineTo(X(s.x[i]),py):c.moveTo(X(s.x[i]),py);on=true}c.stroke()}}
+ c.setLineDash([]);if(o.vline!=null){c.strokeStyle=ink;c.setLineDash([4*d,4*d]);c.lineWidth=d;c.beginPath();c.moveTo(X(o.vline),T);c.lineTo(X(o.vline),H-B);c.stroke();c.setLineDash([])}
+ if(o.over)o.over(c,X,Y,d);c.restore();
+ let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
+ return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
+const n=128,H=n/2,fft=makeFFT(n),LAM=lam(300)*10,fq=i=>(i<H?i:i-n)/n;let seed=2;
+const K=new Float64Array(n*n),KX=new Float64Array(n*n),KY=new Float64Array(n*n);for(let i=0;i<n*n;i++){KX[i]=fq(i%n);KY[i]=fq(i/n|0);K[i]=Math.hypot(KX[i],KY[i])}
+// specimen: ring-shaped particles made of atoms on a weak amorphous support, seen through the CTF
+const T=(()=>{rnd=mulberry(8);const r=new Float64Array(n*n),m=new Float64Array(n*n),put=(x,y,q)=>{const i=((Math.round(y)%n+n)%n)*n+(Math.round(x)%n+n)%n;r[i]+=q};
+ for(const[cx,cy,R]of[[40,42,20],[92,58,17],[52,96,15]])for(let k=0;k<520;k++){const a=2*PI*rnd(),b=Math.floor(a/(2*PI)*7),q=R*(.55+.45*Math.sqrt(rnd()))*(1+.12*Math.cos(7*a));put(cx+q*Math.cos(a),cy+q*Math.sin(a),1)}for(let k=0;k<2600;k++)put(rnd()*n,rnd()*n,.8);
+ fft(r,m,false);for(let i=0;i<n*n;i++){const k=K[i],c=-Math.sin(PI*LAM*2000*k*k+.1)*Math.exp(-1.5*k*k)*(k>.5?0:1);r[i]*=c;m[i]*=c}r[0]=m[0]=0;
+ const a=r.slice(),b=m.slice();fft(a,b,true);let s=0;for(const v of a)s+=v*v;s=.2/Math.sqrt(s/n/n);for(let i=0;i<n*n;i++){r[i]*=s;m[i]*=s}return[r,m]})();
+const Dc=k=>.245*Math.pow(Math.max(k,.004),-1.665)+2.81;
+// drift path: fast at the start, slowing down, with a gentle curve
+const path=u=>{const A=num('A'),s=(1-Math.exp(-u/.22))*.72+.28*u,a=.6+.9*u;return[A*s*Math.cos(a),A*s*Math.sin(a)]};
+let fr=[],raw=null,truth=[],est=[],key='',ak='';
+function record(){rnd=mulberry(seed);const F=Math.round(2**num('F')),D=num('D'),d=D/F,S=Math.max(4,Math.ceil(24/F));fr=[];truth=[];
+ for(let f=0;f<F;f++){const r=new Float64Array(n*n),m=new Float64Array(n*n),dm=(f+.5)*d,P=[];for(let q=0;q<S;q++)P.push(path((f+(q+.5)/S)/F));truth.push(path((f+.5)/F));
+  for(let i=0;i<n*n;i++){if(K[i]>.5)continue;let c=0,s=0;for(const p of P){const h=-2*PI*(KX[i]*p[0]+KY[i]*p[1]);c+=Math.cos(h);s+=Math.sin(h)}const w=Math.exp(-dm/2/Dc(K[i]))/S;c*=w;s*=w;r[i]=T[0][i]*c-T[1][i]*s;m[i]=T[0][i]*s+T[1][i]*c}
+  fft(r,m,true);for(let i=0;i<n*n;i++){r[i]=poisson(d*Math.max(0,1+r[i]))-d;m[i]=0}fft(r,m,false);fr.push([r,m])}}
+const shifted=(f,p,cb)=>{const[r,m]=f;for(let i=0;i<n*n;i++){const h=2*PI*(KX[i]*p[0]+KY[i]*p[1]),c=Math.cos(h),s=Math.sin(h);cb(i,r[i]*c-m[i]*s,r[i]*s+m[i]*c)}};
+function smoothP(P){const F=P.length;if(F<5)return P;const o=Math.min(4,F-1),B=u=>[1,u,u*u,u*u*u].slice(0,o).concat(Math.exp(-u/.2)),fit1=q=>{const M=o+1,A=[...Array(M)].map(()=>new Float64Array(M+1));P.forEach((p,i)=>{const b=B((i+.5)/F);for(let a=0;a<M;a++){for(let c=0;c<M;c++)A[a][c]+=b[a]*b[c];A[a][M]+=b[a]*p[q]}});for(let a=0;a<M;a++){A[a][a]+=1e-6;for(let c=0;c<M;c++)if(c!==a){const f=A[c][a]/A[a][a];for(let k=a;k<=M;k++)A[c][k]-=f*A[a][k]}}const s=A.map((r,i)=>r[M]/r[i]);return P.map((_,i)=>B((i+.5)/F).reduce((t,b,k)=>t+b*s[k],0))};const X=fit1(0),Y=fit1(1);return X.map((x,i)=>[x,Y[i]])}
+function align(){const F=fr.length;est=fr.map(()=>[0,0]);if(!$('al').checked||F<2)return;const W=K.map(k=>k>.004&&k<.5?Math.exp(-60*k*k):0);
+ for(let it=0;it<4;it++){const sr=new Float64Array(n*n),sm=new Float64Array(n*n),mv=[];for(let f=0;f<F;f++){const a=new Float64Array(n*n),b=new Float64Array(n*n);shifted(fr[f],est[f],(i,x,y)=>{a[i]=x;b[i]=y;sr[i]+=x;sm[i]+=y});mv.push([a,b])}
+  let nx=[];for(let f=0;f<F;f++){const[a,b]=mv[f],c=new Float64Array(n*n),e=new Float64Array(n*n);for(let i=0;i<n*n;i++){if(!W[i])continue;const x=sr[i]-a[i],y=sm[i]-b[i];c[i]=(a[i]*x+b[i]*y)*W[i];e[i]=(b[i]*x-a[i]*y)*W[i]}fft(c,e,true);
+   const L=it&&$('sm').checked?5:26;let m=-1e99,mi=0,mj=0;for(let j=-L;j<=L;j++)for(let i=-L;i<=L;i++){const v=c[((j+n)%n)*n+(i+n)%n];if(v>m){m=v;mi=i;mj=j}}const g=(i,j)=>c[((j+n)%n)*n+(i+n)%n],pk=(a,b,c)=>{const d=a-2*b+c;return d<0?(a-c)/2/d:0};
+   nx.push([est[f][0]+mi+pk(g(mi-1,mj),m,g(mi+1,mj)),est[f][1]+mj+pk(g(mi,mj-1),m,g(mi,mj+1))])}
+  if($('sm').checked)nx=smoothP(nx);const ox=nx[0][0],oy=nx[0][1];est=nx.map(p=>[p[0]-ox,p[1]-oy])}}
+function sum(P){const F=fr.length,d=num('D')/F,U=num('U')/100*num('D'),a=new Float64Array(n*n),b=new Float64Array(n*n),w=$('dw').checked,ww=new Float64Array(n*n);
+ for(let f=0;f<F;f++){if((f+.5)*d>U&&f>0)break;shifted(fr[f],P[f],(i,x,y)=>{const q=w?Math.exp(-(f+.5)*d/2/Dc(K[i])):1;a[i]+=q*x;b[i]+=q*y;ww[i]+=q*q})}if(w)for(let i=0;i<n*n;i++){const s=1/Math.sqrt(ww[i]);a[i]*=s;b[i]*=s}return[a,b]}
+// ring correlation with the noise-free specimen, after removing the one overall shift between them
+function frc(s,p0){const R=[],N1=[],N2=[];for(let q=0;q<=H;q++)R.push(0),N1.push(0),N2.push(0);shifted(s,p0,(i,x,y)=>{const q=Math.round(K[i]*n);if(q>H||q<1)return;R[q]+=x*T[0][i]+y*T[1][i];N1[q]+=x*x+y*y;N2[q]+=T[0][i]**2+T[1][i]**2});const o=[];for(let q=2;q<H-1;q++){let r=0,a=0,b=0;for(let k=-2;k<=2;k++){const j=Math.max(1,Math.min(H-1,q+k));r+=R[j]/Math.sqrt(N2[j]+1e-9)/Math.sqrt(N1[j]+1e-9);a++}o.push([q/n,r/a])}return o}
+const res=f=>{let b=f[0][0];for(const[k,v]of f)if(v>.2)b=k;return 1/b};
+function best(s,c){let b=null,m=-1;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const f=frc(s,[c[0]+i,c[1]+j]),v=f.reduce((a,q)=>a+q[1],0);if(v>m){m=v;b=f}}return b}
+function pic(id,s){const a=s[0].slice(),b=s[1].slice();for(let i=0;i<n*n;i++){const w=Math.exp(-14*K[i]*K[i]);a[i]*=w;b[i]*=w}fft(a,b,true);const[l,h]=range(a,.005,.995);paint($(id),n,n,i=>Math.max(0,Math.min(255,255*(a[i]-l)/(h-l))))}
+function spec(id,s){const p=new Float64Array(n*n);for(let i=0;i<n*n;i++){let v=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const j=((i/n|0)+b+n)%n*n+(i%n+a+n)%n;v+=Math.hypot(s[0][j],s[1][j])}p[((i/n|0)+H)%n*n+(i%n+H)%n]=v}const[l,h]=range(p,.02,.985);const[x,d]=paint($(id),n,n,i=>Math.max(0,Math.min(255,255*(p[i]-l)/(h-l))));const W=$(id).width;x.strokeStyle='rgba(220,244,110,.55)';x.fillStyle='#dcf46e';x.font=`${11*d}px Inter,sans-serif`;x.lineWidth=d;for(const r of[5,3]){x.beginPath();x.arc(W/2,W/2,W/r,0,7);x.stroke();x.fillText(r+' Å',W/2+W/r*.71+3*d,W/2+W/r*.71+10*d)}}
+function draw(){const F=Math.round(2**num('F'));out('Do',num('D')+' e⁻/Å²');out('Fo',F);out('Ao',num('A')+' Å');out('Uo',(num('U')/100*num('D')).toFixed(0)+' e⁻/Å²');
+ const k=[$('D').value,F,$('A').value,seed].join();if(k!==key){record();key=k;ak=''}const k2=[$('al').checked,$('sm').checked].join();if(k2!==ak){align();ak=k2}
+ const z=fr.map(()=>[0,0]),s0=sum(z),s1=sum(est);pic('a',s0);pic('b',s1);spec('pa',s0);spec('pb',s1);
+ const U=num('U')/100,used=truth.filter((_,f)=>f===0||(f+.5)/F<=U),w0=[0,1].map(q=>used.reduce((a,p)=>a+p[q],0)/used.length),off=[0,1].map(q=>used.reduce((a,p,i)=>a+p[q]-est[i][q],0)/used.length);
+ const f0=best(s0,w0),f1=best(s1,off);plot($('fr'),{x:[0,.5],y:[-.2,1],xl:'Spatial frequency (1/Å)',series:[{x:f0.map(q=>q[0]),y:f0.map(q=>q[1]),c:PINK,n:'plain sum'},{x:f1.map(q=>q[0]),y:f1.map(q=>q[1]),c:col('--acc'),n:'aligned sum'},{x:[0,.5],y:[.2,.2],c:col('--mut'),dash:1}]});
+ const err=Math.sqrt(truth.reduce((a,p,i)=>a+(p[0]-est[i][0]-off[0])**2+(p[1]-est[i][1]-off[1])**2,0)/F);
+ const tx=[],ty=[];for(let u=0;u<=1.001;u+=.02){const p=path(u);tx.push(p[0]);ty.push(p[1])}const lim=Math.max(6,num('A')*1.15);
+ plot($('tr'),{x:[-lim*.4,lim*1.6],y:[-lim*.25,lim*1.05],xl:'x (Å)  ·  vertical: y (Å)',series:[{x:tx,y:ty,c:PINK,n:'true'},...($('al').checked&&F>1?[{x:est.map(p=>p[0]+off[0]),y:est.map(p=>p[1]+off[1]),c:col('--acc'),pts:1,n:'measured, one point per frame'}]:[])]});
+ $('r1').firstChild.nodeValue=res(f0).toFixed(1)+' Å';$('r2').firstChild.nodeValue=res(f1).toFixed(1)+' Å';$('r3').firstChild.nodeValue=(num('D')/F).toPrecision(2)*1;$('r4').firstChild.nodeValue=$('al').checked&&F>1?err.toFixed(1)+' Å':'–'}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));$('nw').onclick=()=>{seed++;req()};watch('a','fr');req();
+}
+</script>
+</body>
+</html>

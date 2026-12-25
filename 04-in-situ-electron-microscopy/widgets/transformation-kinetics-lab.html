@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transformation kinetics lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#mov{aspect-ratio:1}
+</style>
+</head>
+<body>
+<header>
+<h1>Transformation kinetics lab</h1>
+<p>Record a phase transformation, turn the movie into a transformed fraction, and extract a mechanism from it. The simulated specimen is known exactly, so you can see which experimental choices bend the answer.</p>
+</header>
+<main>
+<div class="scr"><canvas id="mov" class="pick" aria-label="Simulated in-situ movie of grains nucleating and growing"></canvas><div class="cap" id="mcap"></div><div class="cap2" id="mcap2"></div></div>
+<div class="side">
+ <div class="plot"><h3>Transformed fraction in each recorded frame</h3><canvas id="px"></canvas></div>
+ <div class="plot"><h3>Avrami plot: the slope is n</h3><canvas id="pa"></canvas></div>
+</div>
+<div class="ctl">
+ <div class="row full"><label for="t">Time <output id="to"></output></label><input type="range" id="t" min="0" max="1" step="0.001" value="0.35"><div class="seg"><button id="play">Play</button><button id="new">New specimen area</button></div></div>
+ <div class="row"><span class="lab">Nucleation</span><div class="seg"><button data-m="cont" aria-pressed="true">Continuous</button><button data-m="site" aria-pressed="false">All at the start</button></div>
+  <label for="temp">Temperature <output id="tempo"></output></label><input type="range" id="temp" min="360" max="440" step="5" value="400">
+  <label for="beam">Extra nucleation under the beam <output id="beamo"></output></label><input type="range" id="beam" min="0" max="10" step="0.5" value="0"></div>
+ <div class="row"><label for="dt">Time between frames <output id="dto"></output></label><input type="range" id="dt" min="0" max="1.7" step="0.02" value="0.3">
+  <label for="fov">Field of view <output id="fovo"></output></label><input type="range" id="fov" min="0.8" max="8" step="0.1" value="5">
+  <label for="t0">Error in the start time <output id="t0o"></output></label><input type="range" id="t0" min="-20" max="20" step="1" value="0"></div>
+ <div class="row"><div class="big"><div id="rn">–<span>Fitted n</span></div><div id="rk">–<span>Fitted k (s⁻¹)</span></div></div>
+  <dl class="read" id="read"></dl></div>
+</div>
+<div class="plot"><h3>Arrhenius plot from your recorded runs</h3><canvas id="pr"></canvas></div>
+<div class="ctl" style="grid-column:auto;grid-template-columns:minmax(0,1fr)">
+ <div class="row"><span class="lab">Activation energy</span><p class="hint">Record a run at three or more temperatures. The slope of ln k against 1/T gives the apparent activation energy.</p><div class="seg"><button id="rec">Record this run</button><button id="clr">Clear</button><button id="rev" aria-pressed="false">Show true value</button></div></div>
+ <div class="big"><div id="re">–<span>Apparent activation energy</span></div><div id="rt" hidden>–<span>True value</span></div></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>What n means</h2><p>For growth in a thin film, continuous nucleation gives X = 1 − exp(−πIG²t³/3), so n = 3. If every nucleus is present at the start, X = 1 − exp(−πNG²t²) and n = 2. The slope says how, the constant k says how fast.</p></div>
+<div><h2>What goes wrong</h2><p>A wrong start time bends the Avrami plot most at early times. A small field of view holds few nuclei, so each area gives a different answer. Long gaps between frames leave no points between 5% and 95%.</p></div>
+<div><h2>The beam control</h2><p>Always look at an area that was not illuminated. With beam-assisted nucleation the circle in the movie transforms early, and the fit describes your microscope more than your material.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Compare Continuous with All at the start. Can you tell them apart from one still image? From the movie?</li><li>Set the start-time error to +10% and then −10% of the movie. How far does n move, and does the line still look straight?</li><li>Shrink the field of view to 0.8 µm and press New specimen area five times. Note the spread in n.</li><li>Record runs at five temperatures and fit the activation energy. Repeat with nucleation under the beam switched on.</li></ol></div>
+</section>
+<footer>Two-dimensional Kolmogorov–Johnson–Mehl–Avrami growth of circular grains at constant rate, with nuclei also placed outside the frame so that edges behave correctly. Points between 2% and 98% are fitted. The material is fictitious: growth 1.1 eV, nucleation 1.6 eV. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// draw a w x h field as an image filling the canvas; rgb(v,i) returns [r,g,b] or a grey level 0..255
+const tmpC=document.createElement('canvas');
+function paint(cv,w,h,rgb,smooth=true){const d=fit(cv);tmpC.width=w;tmpC.height=h;const t=tmpC.getContext('2d'),id=t.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const c=rgb(i),p=4*i;if(typeof c==='number')id.data[p]=id.data[p+1]=id.data[p+2]=c;else{id.data[p]=c[0];id.data[p+1]=c[1];id.data[p+2]=c[2]}id.data[p+3]=255}
+ t.putImageData(id,0,0);const x=cv.getContext('2d');x.imageSmoothingEnabled=smooth;x.drawImage(tmpC,0,0,cv.width,cv.height);return[x,d]}
+const range=(a,lo=0,hi=1)=>{const s=Float64Array.from(a).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*(s.length-1)))];const l=q(lo),h=q(hi);return[l,h>l?h:l+1e-12]};
+// line chart. o: {x:[lo,hi],y:[lo,hi],xl,yl,xlog,ylog,xt,yt,series:[{x,y,c,n,pts,dash}],vline}
+function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),L=46*d,B=32*d,T=10*d,R=12*d,ink=col('--ink'),mut=col('--mut');
+ const lx=o.xlog?Math.log10:v=>v,ly=o.ylog?Math.log10:v=>v,x0=lx(o.x[0]),x1=lx(o.x[1]),y0=ly(o.y[0]),y1=ly(o.y[1]);
+ const X=v=>L+(lx(v)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(ly(v)-y0)/(y1-y0))*(H-T-B);
+ c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.lineWidth=d;c.strokeStyle='rgba(128,128,128,.3)';c.fillStyle=mut;
+ const auto=(a,b,lg)=>{if(lg){const r=[];for(let e=Math.ceil(a-1e-9);e<=b+1e-9;e++)r.push(10**e);return r}const s=(b-a)/4,m=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(q=>q*m>=s)*m,r=[];for(let v=Math.ceil(a/k-1e-9)*k;v<=b+1e-9*k;v+=k)r.push(Math.abs(v)<k*1e-6?0:v);return r};
+ const lab=(v,lg)=>lg&&(v>=1e4||v<1e-2)?'10'+String(Math.round(Math.log10(v))).replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)]):String(+v.toPrecision(3)).replace('-','−');
+ c.textAlign='right';for(const v of o.yt||auto(y0,y1,o.ylog)){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(lab(v,o.ylog),L-6*d,Y(v)+4*d)}
+ c.textAlign='center';for(const v of o.xt||auto(x0,x1,o.xlog)){c.fillText(lab(v,o.xlog),Math.min(X(v),W-R-6*d),H-B+14*d)}
+ c.fillText(o.xl,(L+W-R)/2,H-3*d);
+ c.save();c.beginPath();c.rect(L,T,W-L-R,H-T-B);c.clip();if(o.under)o.under(c,X,Y,d);
+ for(const s of o.series){c.strokeStyle=c.fillStyle=s.c;c.lineWidth=2*d;c.setLineDash(s.dash?[5*d,4*d]:[]);
+  if(s.pts){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),(s.r||3)*d,0,7);c.fill()}}
+  else{c.beginPath();let on=false;for(let i=0;i<s.x.length;i++){const py=Y(s.y[i]);if(!isFinite(py)){on=false;continue}on?c.lineTo(X(s.x[i]),py):c.moveTo(X(s.x[i]),py);on=true}c.stroke()}}
+ c.setLineDash([]);if(o.vline!=null){c.strokeStyle=ink;c.setLineDash([4*d,4*d]);c.lineWidth=d;c.beginPath();c.moveTo(X(o.vline),T);c.lineTo(X(o.vline),H-B);c.stroke();c.setLineDash([])}
+ if(o.over)o.over(c,X,Y,d);c.restore();
+ let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
+ return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
+const N=200,KB=8.617e-5,EG=1.1,EN=1.6,T0=673.15,G0=.02,I0=.05; // µm/s and 1/(µm² s) at 400 °C
+let mode='cont',seed=11,map,gid,key='',runs=[],Tend=1,fitR={};
+const par=()=>{const T=num('temp')+273.15,f=e=>Math.exp(-e/KB*(1/T-1/T0));return{T,G:G0*f(EG),I:I0*f(EN),Ns:1.6,L:num('fov'),b:num('beam')}};
+const kTrue=p=>mode==='cont'?Math.cbrt(PI*p.I*p.G*p.G/3):Math.sqrt(PI*p.Ns)*p.G;
+// transformation time of every pixel: the earliest arrival of any growing grain
+function sim(p){rnd=mulberry(seed);const k=kTrue(p);Tend=2/k;const pad=mode==='cont'?p.G*Tend*.8:1.6,S=p.L+2*pad,nuc=[];
+ if(mode==='cont'){const n=poisson(p.I*S*S*Tend);for(let i=0;i<n;i++)nuc.push([rnd()*S-pad,rnd()*S-pad,rnd()*Tend])}else{const n=poisson(p.Ns*S*S);for(let i=0;i<n;i++)nuc.push([rnd()*S-pad,rnd()*S-pad,0])}
+ const R=p.L*.3;if(p.b>0){const n=poisson(p.b*(mode==='cont'?p.I*Tend:p.Ns)*PI*R*R);for(let i=0;i<n;i++){const a=2*PI*rnd(),r=R*Math.sqrt(rnd());nuc.push([p.L/2+r*Math.cos(a),p.L/2+r*Math.sin(a),mode==='cont'?rnd()*Tend:0])}}
+ nuc.sort((a,b)=>a[2]-b[2]);map=new Float32Array(N*N);gid=new Uint16Array(N*N);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/N*p.L,y=(j+.5)/N*p.L;let m=1e9,g=0;for(let q=0;q<nuc.length;q++){const u=nuc[q];if(u[2]>=m)break;const t=u[2]+Math.hypot(x-u[0],y-u[1])/p.G;if(t<m){m=t;g=q}}map[j*N+i]=m;gid[j*N+i]=g}}
+const frac=(()=>{let s,k2;return t=>{if(k2!==key){s=Float32Array.from(map).sort();k2=key}let a=0,b=s.length;while(a<b){const m=a+b>>1;s[m]<=t?a=m+1:b=m}return a/s.length}})();
+const lsq=(x,y)=>{const n=x.length,mx=x.reduce((a,b)=>a+b,0)/n,my=y.reduce((a,b)=>a+b,0)/n;let a=0,b=0;for(let i=0;i<n;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2}return[a/b,my-a/b*mx]};
+function draw(){const p=par(),k=[mode,seed,p.T,p.L,p.b].join();if(k!==key){sim(p);key=k}
+ const dt=10**num('dt')/100*Tend,t=num('t')*Tend,sh=num('t0')/100*Tend,fr=Math.floor(t/dt)*dt;
+ out('to',t.toFixed(0)+' s of '+Tend.toFixed(0)+' s');out('tempo',num('temp')+' °C');out('beamo',num('beam')?'+'+num('beam')*100+' %':'none');out('dto',dt.toPrecision(2)*1+' s');out('fovo',num('fov').toFixed(1)+' µm');out('t0o',(num('t0')>0?'+':'')+num('t0')+' % of the movie');
+ const[x,d]=paint($('mov'),N,N,i=>{const g=gid[i];if(map[i]>fr)return 62+((i*2654435761>>>0)%14);const v=120+(g*47)%110,e=(i%N&&gid[i-1]!==g&&map[i-1]<=fr)||(i>=N&&gid[i-N]!==g&&map[i-N]<=fr);return e?35:[v*.8,v*.95,v]});
+ const W=$('mov').width;if(p.b>0){x.strokeStyle='#dcf46e';x.lineWidth=2*d;x.setLineDash([6*d,5*d]);x.beginPath();x.arc(W/2,W/2,.3*W,0,7);x.stroke();x.setLineDash([])}
+ out('mcap',`Frame at ${fr.toFixed(0)} s`+(p.b>0?' · dashed: illuminated area':''));out('mcap2',(frac(fr)*100).toFixed(0)+' % transformed');
+ const kt=kTrue(p),n=mode==='cont'?3:2,tx=[],ty=[];for(let i=1;i<=120;i++){const u=i/120*Tend;tx.push(u);ty.push(1-Math.exp(-((kt*u)**n)))}
+ const fx=[],fy=[],ax=[],ay=[],gx=[],gy=[];for(let u=dt;u<=Tend+1e-9;u+=dt){const X=frac(u),ts=u+sh;fx.push(u);fy.push(X);if(X>0&&X<1&&ts>0){const a=Math.log(ts),b=Math.log(-Math.log(1-X));ax.push(a);ay.push(b);if(X>.02&&X<.98){gx.push(a);gy.push(b)}}}
+ plot($('px'),{x:[0,Tend],y:[0,1],xl:'Time (s)',leg:'left',series:[{x:tx,y:ty,c:col('--mut'),dash:1,n:'infinite area, no beam'},{x:fx,y:fy,c:col('--acc'),pts:1,n:'your frames'}],vline:t});
+ const ser=[{x:ax,y:ay,c:col('--mut'),pts:1,r:2},{x:gx,y:gy,c:col('--acc'),pts:1}];fitR={};
+ if(gx.length>=3){const[a,b]=lsq(gx,gy);fitR={n:a,k:Math.exp(b/a)};const q=[Math.min(...gx),Math.max(...gx)];ser.push({x:q,y:q.map(v=>a*v+b),c:PINK,n:'fit'})}
+ const l1=Math.log(Tend*1.25);plot($('pa'),{x:[l1-3,l1],y:[-7,2.5],xl:'ln t  ·  vertical: ln(−ln(1 − X))',leg:'left',series:ser});
+ $('rn').firstChild.nodeValue=fitR.n?fitR.n.toFixed(2):'–';$('rk').firstChild.nodeValue=fitR.k?fitR.k.toPrecision(2):'–';
+ rows('read',[['Expected n',n],['Expected k',kt.toPrecision(2)+' s⁻¹'],['Points fitted',gx.length+(gx.length<3?' (need 3)':'')]]);$('rec').disabled=!fitR.k;
+ const xx=runs.map(r=>1000/r.T),yy=runs.map(r=>Math.log(r.k)),sr=[{x:xx,y:yy,c:col('--acc'),pts:1,r:4}];let ea=0;const uniq=new Set(runs.map(r=>r.T)).size;
+ if(uniq>=3){const[a,b]=lsq(xx,yy);ea=-a*1000*KB;sr.push({x:[1.38,1.6],y:[1.38,1.6].map(v=>a*v+b),c:PINK,n:'fit'})}
+ plot($('pr'),{x:[1.38,1.6],y:[-8,-1],xl:'1000 / T (K⁻¹)  ·  vertical: ln k',series:sr});
+ $('re').firstChild.nodeValue=ea?ea.toFixed(2)+' eV':uniq+' of 3 temperatures';$('rt').firstChild.nodeValue=(mode==='cont'?(EN+2*EG)/3:EG).toFixed(2)+' eV'}
+let playing=false,lt=0;function step(now){if(!playing)return;const v=num('t')+(now-lt)/7000;lt=now;$('t').value=Math.min(1,v);if(v>=1)stop();draw();requestAnimationFrame(step)}
+const stop=()=>{playing=false;out('play','Play')};
+$('play').onclick=()=>{if(playing)return stop();if(num('t')>=1)$('t').value=0;playing=true;out('play','Pause');lt=performance.now();requestAnimationFrame(step)};
+$('new').onclick=()=>{seed++;req()};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;runs=[];document.querySelectorAll('[data-m]').forEach(q=>q.setAttribute('aria-pressed',q===b));req()});
+$('rec').onclick=()=>{runs.push({T:par().T,k:fitR.k});seed++;req()};$('clr').onclick=()=>{runs=[];req()};
+$('rev').onclick=()=>{const h=$('rt').hidden;$('rt').hidden=!h;$('rev').setAttribute('aria-pressed',h)};
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));
+drag($('mov'),x=>{$('t').value=x;req()});
+watch('mov','px','pa','pr');req();
+}
+</script>
+</body>
+</html>

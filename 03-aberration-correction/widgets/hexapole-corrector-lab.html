@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hexapole corrector lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#col{height:300px}#xs,#spot{aspect-ratio:1}
+</style>
+</head>
+<body>
+<header>
+<h1>Hexapole corrector lab</h1>
+<p>A round lens focuses its outer rays too strongly. Two hexapoles, with a transfer doublet between them, push those rays back out. Raise the hexapole current and follow a ring of rays down the column until the probe collapses to a point.</p>
+</header>
+<main>
+<div class="scr full"><canvas id="col" class="pick" aria-label="Rays through the corrector and objective lens; drag to move the inspection plane"></canvas><div class="cap">Rays in one plane through the axis · distortion drawn <span id="mag"></span> larger · drag to move the inspection plane</div></div>
+<div class="g2">
+ <div class="scr"><canvas id="xs" aria-label="Cross-section of the beam at the inspection plane"></canvas><div class="cap" id="xscap"></div></div>
+ <div class="scr"><canvas id="spot" aria-label="Ray positions at the specimen"></canvas><div class="cap">At the specimen</div><div class="cap2" id="spcap"></div></div>
+</div>
+<div class="side">
+ <div class="plot"><h3>Total C₃ against hexapole current</h3><canvas id="pc"></canvas></div>
+ <div class="big"><div id="rc3">–<span>Total C₃</span></div><div id="ra2">–<span>Three-fold astigmatism A₂</span></div><div id="rsp">–<span>Probe radius, rays only (rms)</span></div></div>
+</div>
+<div class="ctl">
+ <div class="row">
+  <label for="cur">Hexapole current <output id="curo"></output></label><input type="range" id="cur" min="0" max="140" step="0.5" value="0">
+  <label for="rat">Hexapole 2 relative to hexapole 1 <output id="rato"></output></label><input type="range" id="rat" min="0" max="120" step="0.5" value="100">
+ </div>
+ <div class="row">
+  <label for="rot">Rotation of hexapole 2 <output id="roto"></output></label><input type="range" id="rot" min="-10" max="10" step="0.1" value="0">
+  <label for="al">Convergence semi-angle α <output id="alo"></output></label><input type="range" id="al" min="8" max="35" step="0.5" value="25">
+ </div>
+ <div class="row">
+  <label for="c3">Objective lens C₃ <output id="c3o"></output></label><input type="range" id="c3" min="0.5" max="2" step="0.05" value="1.2">
+  <span class="lab">Go to</span>
+  <div class="seg"><button id="b0">Uncorrected</button><button id="b1">Hexapole 1 only</button><button id="b2">Corrected</button></div>
+ </div>
+</div>
+</main>
+<section class="notes">
+<div><h2>First order cancels</h2><p>A hexapole kicks each ray in proportion to r², with three-fold symmetry. That kick is the triangular distortion. The transfer doublet images the centre of hexapole 1 onto the centre of hexapole 2 with magnification −1, so the second kick undoes the first.</p></div>
+<div><h2>Second order stays</h2><p>Inside a hexapole of finite length the ray has already moved outward or inward when it receives the rest of its kick. That leaves a small outward push proportional to r³, the same in both hexapoles, and opposite in sign to the C₃ of a round lens. It grows as current squared.</p></div>
+<div><h2>What is left</h2><p>When C₃ is cancelled, C₅ and any mismatch between the hexapoles set the limit. A rotation of a fraction of a degree already brings back more three-fold astigmatism than an Ångström probe tolerates.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Start uncorrected and raise the current. Why does the C₃ curve start flat instead of falling straight away?</li><li>Press Hexapole 1 only. The spot becomes a large three-pointed figure. Which term is this, and why is it much larger than the C₃ blur you removed?</li><li>From Corrected, rotate hexapole 2 by 0.3°. Compare the probe radius with the diffraction limit.</li><li>Double C₃ from 1.0 to 2.0 mm. By what factor must the current rise? Check it on the plot.</li></ol></div>
+</section>
+<footer>Rays are integrated through w″ = k w̄² in two 30 mm hexapoles, with an ideal −1 transfer between them and an objective of f = 1.7 mm at 300 kV. The probe is evaluated at best focus. 100% current corrects a 1.2 mm lens to third order. Fringe fields, the C₅ of the round lenses and chromatic aberration are left out. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+// line chart. o: {x:[lo,hi],y:[lo,hi],xl,yl,xlog,ylog,xt,yt,series:[{x,y,c,n,pts,dash}],vline}
+function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),L=46*d,B=32*d,T=10*d,R=12*d,ink=col('--ink'),mut=col('--mut');
+ const lx=o.xlog?Math.log10:v=>v,ly=o.ylog?Math.log10:v=>v,x0=lx(o.x[0]),x1=lx(o.x[1]),y0=ly(o.y[0]),y1=ly(o.y[1]);
+ const X=v=>L+(lx(v)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(ly(v)-y0)/(y1-y0))*(H-T-B);
+ c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.lineWidth=d;c.strokeStyle='rgba(128,128,128,.3)';c.fillStyle=mut;
+ const auto=(a,b,lg)=>{if(lg){const r=[];for(let e=Math.ceil(a-1e-9);e<=b+1e-9;e++)r.push(10**e);return r}const s=(b-a)/4,m=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(q=>q*m>=s)*m,r=[];for(let v=Math.ceil(a/k-1e-9)*k;v<=b+1e-9*k;v+=k)r.push(Math.abs(v)<k*1e-6?0:v);return r};
+ const lab=(v,lg)=>lg&&(v>=1e4||v<1e-2)?'10'+String(Math.round(Math.log10(v))).replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)]):String(+v.toPrecision(3)).replace('-','−');
+ c.textAlign='right';for(const v of o.yt||auto(y0,y1,o.ylog)){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(lab(v,o.ylog),L-6*d,Y(v)+4*d)}
+ c.textAlign='center';for(const v of o.xt||auto(x0,x1,o.xlog)){c.fillText(lab(v,o.xlog),Math.min(X(v),W-R-6*d),H-B+14*d)}
+ c.fillText(o.xl,(L+W-R)/2,H-3*d);
+ c.save();c.beginPath();c.rect(L,T,W-L-R,H-T-B);c.clip();if(o.under)o.under(c,X,Y,d);
+ for(const s of o.series){c.strokeStyle=c.fillStyle=s.c;c.lineWidth=2*d;c.setLineDash(s.dash?[5*d,4*d]:[]);
+  if(s.pts){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),(s.r||3)*d,0,7);c.fill()}}
+  else{c.beginPath();let on=false;for(let i=0;i<s.x.length;i++){const py=Y(s.y[i]);if(!isFinite(py)){on=false;continue}on?c.lineTo(X(s.x[i]),py):c.moveTo(X(s.x[i]),py);on=true}c.stroke()}}
+ c.setLineDash([]);if(o.vline!=null){c.strokeStyle=ink;c.setLineDash([4*d,4*d]);c.lineWidth=d;c.beginPath();c.moveTo(X(o.vline),T);c.lineTo(X(o.vline),H-B);c.stroke();c.setLineDash([])}
+ if(o.over)o.over(c,X,Y,d);c.restore();
+ let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
+ return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
+const F=1.7e-3,L=0.03,K0=Math.sqrt(1.2e-3/(2/3*L**3*F**4)),NS=30,LAM=lam(300);
+// the transfer doublet images the centre of hexapole 1 onto the centre of hexapole 2 with magnification -1
+// one hexapole: RK4 on w''=k*conj(w)^2, r=[x,y,x',y']; push positions along the way into path
+function hexa(r,kr,ki,path,frac=1){const h=L*frac/NS,f=q=>{const a=q[0]*q[0]-q[1]*q[1],b=-2*q[0]*q[1];return[q[2],q[3],kr*a-ki*b,kr*b+ki*a]};
+ const ad=(q,k,s)=>q.map((v,i)=>v+s*k[i]);
+ for(let n=0;n<NS;n++){const a=f(r),b=f(ad(r,a,h/2)),c=f(ad(r,b,h/2)),e=f(ad(r,c,h));r=r.map((v,i)=>v+h/6*(a[i]+2*b[i]+2*c[i]+e[i]));if(path)path.push(r)}return r}
+const st=()=>{const I=num('cur')/100,p=3*num('rot')*PI/180,q=num('rat')/100;return{k1:K0*I,k2r:K0*I*q*Math.cos(p),k2i:K0*I*q*Math.sin(p),c3:num('c3')*1e-3,a:num('al')*1e-3}};
+function trace(x,y,s,path){const r0=[x,y,0,0];let r=hexa(r0,s.k1,0,path&&path.h1);r=[L*r[2]-r[0],L*r[3]-r[1],-r[2],-r[3]];if(path)path.r2=r;r=hexa(r,s.k2r,s.k2i,path&&path.h2);
+ const tx=r[0]/F,ty=r[1]/F,t2=tx*tx+ty*ty;return{r,X:F*r[2]-s.c3*t2*tx,Y:F*r[3]-s.c3*t2*ty}}
+// aberration coefficients from the traced landing positions on two rings
+function coef(s){const g=th=>{let a=0,br=0,bi=0;const N=36;for(let i=0;i<N;i++){const p=2*PI*i/N,x=F*th*Math.cos(p),y=F*th*Math.sin(p),o=trace(x,y,s);
+  a+=(o.X*Math.cos(p)+o.Y*Math.sin(p))/N; br+=-(o.X*Math.cos(2*p)-o.Y*Math.sin(2*p))/N; bi+=-(o.Y*Math.cos(2*p)+o.X*Math.sin(2*p))/N}return[a,Math.hypot(br,bi)]};
+ const t1=.006,t2=.012,a=g(t1),b=g(t2);return{c3:(b[0]/t2-a[0]/t1)/(t2*t2-t1*t1),a2:b[1]/t2/t2}}
+const spot=s=>{const P=[];for(let j=1;j<=10;j++)for(let i=0;i<6*j;i++){const p=2*PI*i/(6*j)+j*.13,q=F*s.a*j/10,x=q*Math.cos(p),y=q*Math.sin(p),o=trace(x,y,s);P.push([o.X*1e9,o.Y*1e9,o.r[0],o.r[1],j])}
+ let n=0,m=0;for(const p of P){n+=p[0]*p[2]+p[1]*p[3];m+=p[2]*p[2]+p[3]*p[3]}const c=n/m;let q=0;for(const p of P){p[0]-=c*p[2];p[1]-=c*p[3];q+=p[0]*p[0]+p[1]*p[1]}return[P,Math.sqrt(q/P.length)]};
+let zf=.05;const Z=[.08,.26,.52,.70,.86,.985]; // hexapole 1, hexapole 2, objective, specimen as fractions of width
+const hue=p=>`hsl(${p*180/PI} 85% 65%)`;
+function at(f,x,y,s){ // beam position (m) at column fraction f
+ const sc=(a,b)=>(f-a)/(b-a),path={h1:[],h2:[]},o=trace(x,y,s,path);
+ if(f<=Z[0])return[x,y];if(f<Z[1])return path.h1[Math.min(NS-1,Math.floor(sc(Z[0],Z[1])*NS))];
+ if(f<=Z[2]){const u=sc(Z[1],Z[2]),e=path.h1[NS-1],i=path.r2;return[e[0]*(1-u)+i[0]*u,e[1]*(1-u)+i[1]*u]}
+ if(f<Z[3])return path.h2[Math.min(NS-1,Math.floor(sc(Z[2],Z[3])*NS))];if(f<=Z[4])return o.r;
+ const u=1-sc(Z[4],Z[5]);return[o.r[0]*u,o.r[1]*u]}
+const EX=5; // distortion exaggeration in the column and cross-section views
+function ideal(f){return f<=Z[1]?1:f<=Z[2]?1-2*(f-Z[1])/(Z[2]-Z[1]):f<=Z[4]?-1:-(1-(f-Z[4])/(Z[5]-Z[4]))}
+const shown=(f,x,y,s)=>{const p=at(f,x,y,s),i=ideal(f);return[i*x+EX*(p[0]-i*x),i*y+EX*(p[1]-i*y)]};
+function draw(){const s=st(),R=F*s.a;
+ out('curo',num('cur').toFixed(1)+' %');out('rato',num('rat').toFixed(1)+' %');out('roto',num('rot').toFixed(1)+'°');out('alo',num('al')+' mrad');out('c3o',num('c3').toFixed(2)+' mm');out('mag',EX+'×');
+ {const d=fit($('col')),W=$('col').width,H=$('col').height,c=$('col').getContext('2d'),m=H*.54,sc=H*.27/(F*.035);c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.textAlign='center';
+  const box=(a,b,t,f)=>{c.fillStyle=f;c.fillRect(a*W,m-H*.34,(b-a)*W,H*.68);c.fillStyle='#cfd8d3';c.fillText(t,(a+b)/2*W,H-12*d)};
+  box(Z[0],Z[1],'Hexapole 1','rgba(217,130,43,.20)');box(Z[2],Z[3],'Hexapole 2','rgba(217,130,43,.20)');
+  c.fillStyle='#cfd8d3';c.fillText('Transfer doublet',(Z[1]+Z[2])/2*W,H-12*d);c.fillText('Objective',Z[4]*W,H-12*d);
+  c.strokeStyle='rgba(138,165,255,.8)';c.lineWidth=2*d;for(const q of[.32,.46,Z[4]]){c.beginPath();c.ellipse(q*W,m,5*d,H*.33,0,0,7);c.stroke()}
+  c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=d;c.beginPath();c.moveTo(0,m);c.lineTo(W,m);c.stroke();
+  for(const f of[-1,-.75,-.5,-.25,.25,.5,.75,1]){c.strokeStyle=f>0?hue(0):hue(PI);c.lineWidth=1.6*d;c.beginPath();for(let i=0;i<=150;i++){const z=i/150*Z[5],p=shown(z,f*R,0,s),X=z*W,Y=m-p[0]*sc;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke()}
+  c.strokeStyle='#fff';c.setLineDash([5*d,4*d]);c.beginPath();c.moveTo(zf*W,m-H*.36);c.lineTo(zf*W,m+H*.36);c.stroke();c.setLineDash([])}
+ {const d=fit($('xs')),W=$('xs').width,c=$('xs').getContext('2d'),sc=W*.27/(F*.035);c.clearRect(0,0,W,W);c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=d;c.beginPath();c.arc(W/2,W/2,R*Math.abs(ideal(zf))*sc,0,7);c.stroke();
+  for(let j=1;j<=4;j++)for(let i=0;i<48;i++){const a=2*PI*i/48,p=shown(zf,R*j/4*Math.cos(a),R*j/4*Math.sin(a),s);c.fillStyle=hue(a);c.beginPath();c.arc(W/2+p[0]*sc,W/2-p[1]*sc,(j===4?3:2)*d,0,7);c.fill()}
+  out('xscap','Cross-section: '+(zf<=Z[0]?'before the corrector':zf<Z[1]?'inside hexapole 1':zf<=Z[2]?'in the transfer doublet':zf<Z[3]?'inside hexapole 2':zf<=Z[4]?'before the objective':'below the objective'))}
+ const[P,rms]=spot(s),diff=.61*LAM/s.a;
+ {const d=fit($('spot')),W=$('spot').width,c=$('spot').getContext('2d'),mx=Math.max(diff*1.3,...P.map(p=>Math.hypot(p[0],p[1]))),sc=W*.42/mx;c.clearRect(0,0,W,W);
+  for(const p of P){c.fillStyle=hue(Math.atan2(p[3],p[2]));c.beginPath();c.arc(W/2+p[0]*sc,W/2-p[1]*sc,2.2*d,0,7);c.fill()}
+  c.strokeStyle='#dcf46e';c.lineWidth=1.5*d;c.beginPath();c.arc(W/2,W/2,Math.max(2*d,diff*sc),0,7);c.stroke();
+  const n=10**Math.floor(Math.log10(mx)),b=n*(mx/n>5?5:mx/n>2?2:1);c.fillStyle='#fff';c.fillRect(14*d,W-20*d,b*sc,3*d);c.font=`${12*d}px Inter,sans-serif`;c.fillText(b>=1?b+' nm':Math.round(b*1000)+' pm',14*d,W-28*d);out('spcap','○ diffraction limit '+(diff*1000).toFixed(0)+' pm')}
+ const k=coef(s),fm=v=>Math.abs(v)>=1e-4?(v*1e3).toFixed(2)+' mm':(v*1e6).toFixed(1)+' µm';
+ $('rc3').firstChild.nodeValue=fm(k.c3);$('ra2').firstChild.nodeValue=k.a2*1e9<1?'0 nm':k.a2>1e-6?(k.a2*1e6).toFixed(1)+' µm':(k.a2*1e9).toFixed(0)+' nm';$('rsp').firstChild.nodeValue=rms>=1?rms.toFixed(1)+' nm':(rms*1000).toFixed(rms<.01?1:0)+' pm';
+ const xs=[],ys=[];for(let i=0;i<=140;i+=5){xs.push(i);ys.push(coef({...s,k1:K0*i/100,k2r:s.k1?s.k2r/s.k1*K0*i/100:K0*i/100*num('rat')/100*Math.cos(3*num('rot')*PI/180),k2i:K0*i/100*num('rat')/100*Math.sin(3*num('rot')*PI/180)}).c3*1e3)}
+ plot($('pc'),{x:[0,140],y:[-2,2],xl:'Hexapole current (%)  ·  C₃ in mm',series:[{x:xs,y:ys,c:col('--acc')},{x:[num('cur')],y:[k.c3*1e3],c:PINK,pts:1,r:5}]});
+}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));
+drag($('col'),x=>{zf=Math.min(Z[5],x);req()});
+const set=(c,r)=>{$('cur').value=c;$('rat').value=r;$('rot').value=0;req()},best=()=>100*Math.sqrt(num('c3')/1.2);
+$('b0').onclick=()=>set(0,100);$('b1').onclick=()=>set(best(),0);
+$('b2').onclick=()=>set(best(),100);
+watch('col','xs','spot','pc');req();
+}
+</script>
+</body>
+</html>

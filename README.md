@@ -16,8 +16,10 @@ Each chapter is a numbered top-level folder, meant to be worked through in order
 |---|---------|--------|----------|
 | 01 | [Describing the instrument](01-describing-the-instrument/) | Available | Electron wavelength vs. accelerating potential; diffraction-limited resolution |
 | 02 | [Diffraction physics](02-diffraction-physics/) | Available | 6-lecture module: wave equation → Howie-Whelan/multislice, with 6 interactive widgets |
-| 03 | [Aberration correction](03-aberration-correction/) | In progress | Interactive [Aberration Explorer](03-aberration-correction/widgets/aberration-explorer.html) widget; lecture notes to follow |
-| 04 | [In-situ electron microscopy](04-in-situ-electron-microscopy/) | Planned | — |
+| 03 | [Aberration correction](03-aberration-correction/) | Available | 3 lectures: Scherzer's theorem → hexapole and quadrupole–octupole correctors → alignment, with 3 interactive widgets |
+| 04 | [In-situ electron microscopy](04-in-situ-electron-microscopy/) | Available | 3 lectures: holders and controls → dose and time resolution → kinetics from movies, with 2 interactive widgets |
+| 05 | [4D-STEM and orientation mapping](05-4d-stem/) | Available | 3 lectures: virtual detectors → orientation and strain → centre of mass and ptychography, with 3 interactive widgets |
+| 06 | [Direct electron detectors](06-direct-electron-detectors/) | Available | 2 lectures: DQE → electron counting and dose fractionation, with 2 interactive widgets |
 
 ## Running the notebooks
 

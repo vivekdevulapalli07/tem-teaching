@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Centre-of-mass lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.g3 canvas,#pat{aspect-ratio:1}
+</style>
+</head>
+<body>
+<header>
+<h1>Centre-of-mass lab</h1>
+<p>An electric field in the specimen deflects the probe, so the centre of mass of each pattern shifts. Measure that shift at every position and you can rebuild the field, then the potential, and see oxygen next to strontium.</p>
+</header>
+<main>
+<div class="scr"><canvas id="pat" aria-label="Diffraction pattern at the probe with the centre of mass marked"></canvas><div class="cap" id="pcap"></div><div class="cap2" id="pcap2"></div></div>
+<div class="side">
+ <div class="g2">
+  <div class="scr"><canvas id="adf" class="pick sq" aria-label="Annular dark field image"></canvas><div class="cap">ADF</div></div>
+  <div class="scr"><canvas id="com" class="pick sq" aria-label="Centre of mass vector map"></canvas><div class="cap">CoM shift (colour = direction)</div></div>
+  <div class="scr"><canvas id="icom" class="pick sq" aria-label="Integrated centre of mass"></canvas><div class="cap">iCoM: potential</div></div>
+  <div class="scr"><canvas id="dcom" class="pick sq" aria-label="Divergence of centre of mass"></canvas><div class="cap">dCoM: charge density</div></div>
+ </div>
+ <p class="hint">Drag on any map to move the probe. Atoms: <span style="color:#e0447f">●</span> Sr, <span style="color:#1f9d76">●</span> Ti–O, <span style="color:#d9822b">●</span> O. <label class="chk" style="display:inline-flex"><input type="checkbox" id="at" checked> Show them</label></p>
+</div>
+<div class="ctl">
+ <div class="row"><label for="ds">Dose <output id="dso"></output></label><input type="range" id="ds" min="2" max="7" step="0.05" value="5.5"><p class="hint" id="nh"></p></div>
+ <div class="row"><label for="al">Convergence semi-angle <output id="alo"></output></label><input type="range" id="al" min="10" max="40" step="1" value="25"><label for="df">Defocus <output id="dfo"></output></label><input type="range" id="df" min="-15" max="15" step="0.5" value="0"></div>
+ <div class="row"><label for="nz">Thickness <output id="nzo"></output></label><input type="range" id="nz" min="1" max="10" step="1" value="2"><dl class="read" id="read"></dl></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>Why it shifts</h2><p>For a thin specimen the exit wave carries the phase σV. The mean momentum of the pattern is the gradient of that phase, averaged over the probe. Electrons are drawn towards nuclei, so the pattern leans towards the nearest atom.</p></div>
+<div><h2>From shift to picture</h2><p>The shift is a gradient, so integrating it gives an image that is linear in the projected potential (iCoM). Its divergence is proportional to the projected charge density (dCoM), including the electrons.</p></div>
+<div><h2>Where it breaks</h2><p>The simple reading assumes one thin phase object. With thickness the probe spreads and scatters many times, the CoM stops being proportional to the field, and you need simulation or multislice ptychography.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Place the probe exactly on a Sr column, then slightly beside it. When is the shift zero, and when is it largest?</li><li>Lower the dose until oxygen disappears in ADF. Is it still visible in iCoM?</li><li>Compare the noise in iCoM and dCoM at the same dose. Why does integration help and differentiation hurt?</li><li>Change α from 15 to 35 mrad. What limits the resolution of the maps?</li></ol></div>
+</section>
+<footer>SrTiO₃ [001] at 300 kV, 2 × 2 unit cells, calculated as a single phase object: probe times exp(iσV), then a Fourier transform, for 32 × 32 probe positions in one cell. The potential is a sum of screened Coulomb (Wentzel) atoms with 0.08 Å thermal smearing, neutral and without bonding; this simple form underestimates the diffuse outer electrons. Free-space propagation inside the specimen is ignored, so large thicknesses are only qualitative. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// in-place 2D FFT of an n x n complex field (n a power of two); inverse is normalised
+function makeFFT(n){const rev=new Uint32Array(n),lg=Math.log2(n);for(let i=0;i<n;i++){let r=0;for(let b=0;b<lg;b++)if(i>>b&1)r|=1<<(lg-1-b);rev[i]=r}
+ const cs=new Float64Array(n/2),sn=new Float64Array(n/2);for(let i=0;i<n/2;i++){cs[i]=Math.cos(2*PI*i/n);sn[i]=Math.sin(2*PI*i/n)}
+ const a=new Float64Array(n),b=new Float64Array(n);
+ function line(sg){for(let i=0;i<n;i++){const j=rev[i];if(j>i){let t=a[i];a[i]=a[j];a[j]=t;t=b[i];b[i]=b[j];b[j]=t}}
+  for(let s=2;s<=n;s<<=1){const h=s>>1,st=n/s;for(let i=0;i<n;i+=s)for(let k=0;k<h;k++){const wr=cs[k*st],wi=sg*sn[k*st],p=i+k,q=p+h,xr=a[q]*wr-b[q]*wi,xi=a[q]*wi+b[q]*wr;a[q]=a[p]-xr;b[q]=b[p]-xi;a[p]+=xr;b[p]+=xi}}}
+ return(re,im,inv)=>{const sg=inv?1:-1,f=inv?1/n:1;
+  for(let y=0;y<n;y++){const o=y*n;for(let x=0;x<n;x++){a[x]=re[o+x];b[x]=im[o+x]}line(sg);for(let x=0;x<n;x++){re[o+x]=a[x]*f;im[o+x]=b[x]*f}}
+  for(let x=0;x<n;x++){for(let y=0;y<n;y++){a[y]=re[y*n+x];b[y]=im[y*n+x]}line(sg);for(let y=0;y<n;y++){re[y*n+x]=a[y]*f;im[y*n+x]=b[y]*f}}}}
+// draw a w x h field as an image filling the canvas; rgb(v,i) returns [r,g,b] or a grey level 0..255
+const tmpC=document.createElement('canvas');
+function paint(cv,w,h,rgb,smooth=true){const d=fit(cv);tmpC.width=w;tmpC.height=h;const t=tmpC.getContext('2d'),id=t.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const c=rgb(i),p=4*i;if(typeof c==='number')id.data[p]=id.data[p+1]=id.data[p+2]=c;else{id.data[p]=c[0];id.data[p+1]=c[1];id.data[p+2]=c[2]}id.data[p+3]=255}
+ t.putImageData(id,0,0);const x=cv.getContext('2d');x.imageSmoothingEnabled=smooth;x.drawImage(tmpC,0,0,cv.width,cv.height);return[x,d]}
+const range=(a,lo=0,hi=1)=>{const s=Float64Array.from(a).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*(s.length-1)))];const l=q(lo),h=q(hi);return[l,h>l?h:l+1e-12]};
+const n=64,AC=3.905,L=2*AC,dx=L/n,dk=1/L,LAM=lam(300)*10,SIG=6.526e-4,Q=32,fft=makeFFT(n); // Å; σ in rad/(V Å) at 300 kV
+const fq=i=>(i<n/2?i:i-n)*dk;
+const AT=[[0,0,38,PINK],[.5,.5,22,GREEN],[.5,.5,8,GREEN],[.5,0,8,ORANGE],[0,.5,8,ORANGE]];
+// projected potential of one cell layer (V Å), built in reciprocal space
+const V=new Float64Array(n*n);{const im=new Float64Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const kx=fq(i),ky=fq(j),k2=kx*kx+ky*ky;let r=0,m=0;for(const[x,y,Z]of AT){const a=.4685/Math.cbrt(Z),f=28.8*Z*2*PI/(1/a/a+4*PI*PI*k2)*Math.exp(-2*PI*PI*.0064*k2)/(L*L);for(let p=0;p<2;p++)for(let q=0;q<2;q++){const h=-2*PI*(kx*(x+p)+ky*(y+q))*AC;r+=f*Math.cos(h);m+=f*Math.sin(h)}}V[j*n+i]=r*n*n;im[j*n+i]=m*n*n}fft(V,im,true)}
+let key='',cx,cy,k2v,adf,pr=[.55,.53],pt;
+const psi=()=>{const re=new Float64Array(n*n),im=new Float64Array(n*n),km=num('al')*1e-3/LAM,df=num('df')*10;let s=0;const w=new Float64Array(n*n);for(let i=0;i<n*n;i++){const kx=fq(i%n),ky=fq(i/n|0),k=Math.hypot(kx,ky);w[i]=Math.max(0,Math.min(1,(km-k)/dk+.5));s+=w[i]*w[i]}
+ const q=1/Math.sqrt(s);return(x,y)=>{for(let i=0;i<n*n;i++){if(!w[i]){re[i]=im[i]=0;continue}const kx=fq(i%n),ky=fq(i/n|0),h=-2*PI*(kx*x+ky*y)-PI*LAM*df*(kx*kx+ky*ky);re[i]=q*w[i]*Math.cos(h)*n;im[i]=q*w[i]*Math.sin(h)*n}fft(re,im,true);return[re,im]}};
+let gen,tc,ts;
+function cbed(x,y){const[re,im]=gen(x,y);for(let i=0;i<n*n;i++){const a=re[i],b=im[i];re[i]=a*tc[i]-b*ts[i];im[i]=a*ts[i]+b*tc[i]}fft(re,im,false);const o=new Float64Array(n*n);for(let i=0;i<n*n;i++)o[i]=(re[i]*re[i]+im[i]*im[i])/(n*n);return o}
+function scan(){gen=psi();tc=new Float64Array(n*n);ts=new Float64Array(n*n);const nz=num('nz');for(let i=0;i<n*n;i++){tc[i]=Math.cos(SIG*nz*V[i]);ts[i]=Math.sin(SIG*nz*V[i])}
+ cx=new Float64Array(Q*Q);cy=new Float64Array(Q*Q);k2v=new Float64Array(Q*Q);adf=new Float64Array(Q*Q);const ki=2/LAM*.03; // ADF from 60 mrad
+ for(let j=0;j<Q;j++)for(let i=0;i<Q;i++){const o=cbed(i/Q*AC,j/Q*AC);let a=0,b=0,c=0,h=0;for(let p=0;p<n*n;p++){const kx=fq(p%n),ky=fq(p/n|0),v=o[p],r=kx*kx+ky*ky;a+=v*kx;b+=v*ky;c+=v*r;if(r>ki*ki)h+=v}const q=j*Q+i;cx[q]=a;cy[q]=b;k2v[q]=c;adf[q]=h}}
+const F32=makeFFT(Q);let maps,nk='';
+function noisy(){rnd=mulberry(12);const N=10**num('ds')*(AC/Q)**2,X=new Float64Array(Q*Q),Y=new Float64Array(Q*Q),A=new Float64Array(Q*Q);for(let i=0;i<Q*Q;i++){const s=Math.sqrt(Math.max(0,k2v[i]-cx[i]**2-cy[i]**2)/2/Math.max(N,.5));X[i]=cx[i]+s*randn();Y[i]=cy[i]+s*randn();A[i]=poisson(N*adf[i])}
+ // integrate and differentiate the vector field in Fourier space
+ const xr=X.slice(),xi=new Float64Array(Q*Q),yr=Y.slice(),yi=new Float64Array(Q*Q);F32(xr,xi,false);F32(yr,yi,false);const ir=new Float64Array(Q*Q),ii=new Float64Array(Q*Q),dr=new Float64Array(Q*Q),di=new Float64Array(Q*Q);
+ for(let i=0;i<Q*Q;i++){const u=i%Q,v=i/Q|0,a=(u<Q/2?u:u-Q)/AC,b=(v<Q/2?v:v-Q)/AC,k=a*a+b*b;if(!k||Math.hypot(a,b)>2.05*num('al')*1e-3/LAM)continue;const r=xr[i]*a+yr[i]*b,m=xi[i]*a+yi[i]*b;ir[i]=m/k;ii[i]=-r/k;dr[i]=m;di[i]=-r}
+ F32(ir,ii,true);F32(dr,di,true);maps={X,Y,A,I:ir,D:dr,N}}
+const T2=(i,w)=>{const x=i%w,y=i/w|0;return(y%Q)*Q+x%Q}; // show 2 x 2 cells
+function draw(){const k=[$('al').value,$('df').value,$('nz').value].join();if(k!==key){scan();key=k;nk=''}if(nk!==$('ds').value){noisy();nk=$('ds').value}
+ const D=10**num('ds');out('dso',(D>=1e4?(D/1e3).toFixed(0)+' 000':D.toFixed(0))+' e⁻/Å²');out('alo',num('al')+' mrad');out('dfo',num('df')+' nm');out('nzo',(num('nz')*AC/10).toFixed(1)+' nm');out('nh',`${maps.N<10?maps.N.toFixed(1):maps.N.toFixed(0)} electrons in each pattern`);
+ const W2=2*Q,mark=(id,[x,d])=>{const W=$(id).width,s=W/2;if($('at').checked)for(const[a,b,z,c]of AT){if(z===8&&a===.5&&b===.5)continue;for(let p=0;p<=2;p++)for(let q=0;q<=2;q++){x.strokeStyle=c;x.lineWidth=1.5*d;x.beginPath();x.arc((a+p)*s,(b+q)*s,5*d,0,7);x.stroke()}}
+  x.strokeStyle='#fff';x.lineWidth=2*d;const u=pr[0]*W,v=pr[1]*W;x.beginPath();x.moveTo(u-9*d,v);x.lineTo(u+9*d,v);x.moveTo(u,v-9*d);x.lineTo(u,v+9*d);x.stroke()};
+ const grey=(id,a,f=0)=>{const[l,h]=range(a,.01,.995);mark(id,paint($(id),W2,W2,i=>Math.max(0,Math.min(255,255*(a[T2(i,W2)]-l)/(h-l)))))};
+ grey('adf',maps.A);grey('icom',maps.I);grey('dcom',maps.D);
+ const mg=range(maps.X.map((v,i)=>Math.hypot(v,maps.Y[i])),0,.98)[1];mark('com',paint($('com'),W2,W2,i=>{const q=T2(i,W2),a=Math.atan2(maps.Y[q],maps.X[q]),m=Math.min(1,Math.hypot(maps.X[q],maps.Y[q])/mg);return[0,2,4].map(s=>255*m*(.5+.5*Math.cos(a-s*PI/3)))}));
+ // pattern at the probe, with counting noise
+ const px=(pr[0]*2%1)*AC,py=(pr[1]*2%1)*AC,o=cbed(px,py);rnd=mulberry(3);let a=0,b=0;const c=new Float64Array(n*n);for(let i=0;i<n*n;i++){a+=o[i]*fq(i%n);b+=o[i]*fq(i/n|0);const u=(i%n+n/2)%n,v=((i/n|0)+n/2)%n;c[v*n+u]=poisson(o[i]*maps.N)}
+ const mx=range(c,0,.999)[1];const m=40,o0=(n-m)/2,[x,d]=paint($('pat'),m,m,i=>Math.min(255,255*Math.sqrt(c[((i/m|0)+o0)*n+i%m+o0]/mx)),false),W=$('pat').width,s=W/m/dk,mid=W/2+W/m/2,al=num('al')*1e-3/LAM;
+ x.strokeStyle='rgba(220,244,110,.7)';x.lineWidth=1.5*d;x.beginPath();x.arc(mid,mid,al*s,0,7);x.stroke();const EX=Math.min(8,.8*al/Math.max(1e-6,Math.hypot(a,b)));const ex=EX>=8?8:Math.max(1,Math.floor(EX));x.strokeStyle='#ff4f8b';x.fillStyle='#ff4f8b';x.lineWidth=3*d;x.beginPath();x.moveTo(mid,mid);x.lineTo(mid+a*s*ex,mid+b*s*ex);x.stroke();x.beginPath();x.arc(mid+a*s*ex,mid+b*s*ex,5*d,0,7);x.fill();
+ out('pcap','Pattern at the probe · ring: undeflected disc');out('pcap2',`Centre of mass (${ex}×): ${(Math.hypot(a,b)*LAM*1e3).toFixed(2)} mrad`);
+ // <k> = (σ/2π) grad(V_proj), so the mean field is |<k>| 2π/(σ t)
+ rows('read',[['Probe size 0.61λ/α',(.61*LAM/num('al')*1e3).toFixed(2)+' Å'],['Mean field at probe',(Math.hypot(a,b)*2*PI/SIG/(num('nz')*AC)).toFixed(0)+' V/Å'],['Largest phase shift',(SIG*num('nz')*Math.max(...V)).toFixed(2)+' rad']])}
+for(const i of['adf','com','icom','dcom'])drag($(i),(x,y)=>{pr=[Math.min(.999,x),Math.min(.999,y)];req()});
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));watch('pat','adf');req();
+}
+</script>
+</body>
+</html>
