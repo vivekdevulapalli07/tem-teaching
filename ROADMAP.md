@@ -4,7 +4,7 @@ This course is being built chapter by chapter, in public, as each one is ready. 
 
 | # | Chapter | Status |
 |---|---------|--------|
-| 01 | [Describing the instrument](01-describing-the-instrument/) — electron wavelength, diffraction-limited resolution | Available |
+| 01 | [Describing the instrument](01-describing-the-instrument/) — the electron as a wave, sources, lenses and the column, image and diffraction, scattering, operating modes and resolution | Available |
 | 02 | [Diffraction physics](02-diffraction-physics/) — wave equation through Howie-Whelan/multislice | Available |
 | 03 | [Aberration correction](03-aberration-correction/) — spherical/chromatic aberration, correctors, effect on resolution | Available |
 | 04 | [In-situ electron microscopy](04-in-situ-electron-microscopy/) — in-situ holders, 4D-STEM-based acquisition, reading dynamic data | Available |

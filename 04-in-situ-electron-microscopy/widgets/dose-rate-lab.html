@@ -72,7 +72,7 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
  <div class="row">
   <label for="d">Object diameter <output id="do"></output></label><input type="range" id="d" min="0.3" max="1.7" step="0.01">
   <label for="v">Speed <output id="vo"></output></label><input type="range" id="v" min="-2" max="3" step="0.02">
-  <label for="c">Contrast <output id="co"></output></label><input type="range" id="c" min="2" max="60" step="1">
+  <label for="c">Contrast <output id="co"></output></label><input type="range" id="c" min="0.5" max="60" step="0.1">
  </div>
  <div class="row">
   <label for="dc">Critical dose <output id="dco"></output></label><input type="range" id="dc" min="0.5" max="7" step="0.02">
@@ -88,7 +88,7 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
 <div><h2>Damage</h2><p>Dose adds up over the whole movie, not over one frame. If the shaded window closes, no camera setting rescues the experiment. Shorten the movie, blank the beam between frames, raise the contrast, or ask a slower question.</p></div>
 <div class="try"><h2>Try this</h2><ol><li>Choose Catalyst particle. Move along the Rose line from long to short frames. What does the camera gain and what does the specimen pay?</li><li>Choose Liquid cell, then lower the contrast as if the liquid were thicker. At what contrast does the window close?</li><li>Choose Beam-sensitive framework. Find a movie length that opens a window. How many frames do you get?</li><li>Tick Average 8 frames on a fast object and on a slow one. When is averaging free, and when does it cost you?</li></ol></div>
 </section>
-<footer>Every frame is drawn with Poisson statistics on a 128 × 128 pixel detector that counts every electron. The object is a disc of uniform contrast. Critical doses and speeds in the presets are order-of-magnitude teaching values, not reference data: measure them for your own specimen. Real detectors also lose signal, see chapter 06. Self-contained HTML, no dependencies.</footer>
+<footer>Every frame is drawn with Poisson statistics on a 128 × 128 pixel detector that counts every electron. The object is a disc, or for dislocations a line, of uniform contrast. Critical doses and speeds in the presets are order-of-magnitude teaching values, not reference data: measure them for your own specimen. Real detectors also lose signal, see chapter 06. Self-contained HTML, no dependencies.</footer>
 
 <script>
 {
@@ -138,18 +138,18 @@ function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d')
 const PRE={
  'Catalyst particle':{d:3,v:2,c:30,dc:1e6,T:60,k:300,t:.1,n:'Metal particle on an oxide in gas, tolerant to the beam.'},
  'Liquid cell':{d:10,v:20,c:15,dc:5e3,T:60,k:30,t:.1,n:'Growing nanocrystals. The liquid and two windows take away contrast, and radiolysis limits the dose.'},
- 'Dislocation glide':{d:8,v:200,c:40,dc:1e6,T:20,k:200,t:.01,n:'A strong diffraction-contrast line in a metal foil, moving quickly between pinning points.'},
+ 'Dislocation glide':{d:8,v:200,c:40,dc:1e6,T:20,k:200,t:.01,line:1,n:'Dislocation lines in a metal foil, seen by diffraction contrast and gliding sideways. Diameter means the width of the line, and the count is for a stretch as long as it is wide.'},
  'Beam-sensitive framework':{d:5,v:.5,c:10,dc:20,T:120,k:2,t:.5,n:'A porous framework loses crystallinity after a few tens of e⁻/Å².'}};
-let k=300,tau=.1; // dose rate e/Å2/s, frame time s
+let line=false,k=300,tau=.1; // dose rate e/Å2/s, frame time s
 const KR=[.1,1e5],TR=[1e-4,10],N=128;
 const val=()=>({d:10**num('d'),v:10**num('v'),c:num('c')/100,dc:10**num('dc'),T:10**num('T')});
 const fmt=v=>v>=1e4||v<.01?v.toExponential(1).replace('e+','×10^').replace('e-','×10^-').replace(/\^(-?\d+)/,(m,e)=>e.replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)])):v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toPrecision(2);
 const ft=t=>t>=1?t.toFixed(1)+' s':t>=1e-3?(t*1e3).toPrecision(2)*1+' ms':(t*1e6).toFixed(0)+' µs';
 const NE=(p,t)=>k*t*100*PI*p.d*p.d/4; // electrons on the object (1 nm² = 100 Å²)
 for(const n in PRE){const b=document.createElement('button');b.textContent=n;b.onclick=()=>load(n);$('pre').append(b)}
-function load(n){const p=PRE[n];$('d').value=Math.log10(p.d);$('v').value=Math.log10(p.v);$('c').value=p.c;$('dc').value=Math.log10(p.dc);$('T').value=Math.log10(p.T);k=p.k;tau=p.t;out('pnote',p.n);[...$('pre').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===n));init();req()}
-let P=[],hist=[],clock=0;
-function init(){P=[];for(let i=0;i<4;i++){const a=2*PI*rnd();P.push({x:(i%2+.5)/2,y:(Math.floor(i/2)+.5)/2,a})}hist=[]}
+function load(n){const p=PRE[n];$('d').value=Math.log10(p.d);$('v').value=Math.log10(p.v);$('c').value=p.c;$('dc').value=Math.log10(p.dc);$('T').value=Math.log10(p.T);k=p.k;tau=p.t;line=!!p.line;out('pnote',p.n);[...$('pre').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===n));init();req()}
+let P=[],clock=0;
+function init(){P=[];for(let i=0;i<4;i++){const a=line?.45:2*PI*rnd();P.push({x:(i%2+.5)/2,y:(Math.floor(i/2)+.5)/2,a})}}
 const fov=p=>p.d*8;
 let geo;
 function draw(){const p=val();out('do',p.d.toFixed(1)+' nm');out('vo',fmt(p.v)+' nm/s');out('co',num('c')+' %');out('dco',fmt(p.dc)+' e⁻/Å²');out('To',p.T>=120?(p.T/60).toFixed(0)+' min':p.T.toFixed(0)+' s');
@@ -164,24 +164,27 @@ function draw(){const p=val();out('do',p.d.toFixed(1)+' nm');out('vo',fmt(p.v)+'
   over(c,X,Y,d){c.fillStyle=col('--ink');c.strokeStyle=col('--bg');c.lineWidth=2.5*d;c.beginPath();c.arc(X(tau),Y(k),8*d,0,7);c.fill();c.stroke()}});
  const t=$('avg').checked?8*tau:tau,ne=NE(p,t),blur=p.v*t/p.d,snr=p.c*Math.sqrt(ne)/Math.sqrt(1+blur),D=k*p.T;
  $('r1').firstChild.nodeValue=fmt(ne);$('r2').firstChild.nodeValue=snr.toFixed(1);$('r3').firstChild.nodeValue=blur<.01?'< 0.01':blur.toFixed(2);$('r4').firstChild.nodeValue=fmt(D);
- const bad=[];if(p.c*Math.sqrt(ne)<5)bad.push('too noisy to see the object');if(blur>.5)bad.push('blurred');if(D>p.dc)bad.push(`over the critical dose after ${ft(p.dc/k)}`);
+ const bad=[];if(snr<5)bad.push('too noisy to see the object');if(blur>.5)bad.push('blurred');if(D>p.dc)bad.push(`over the critical dose after ${ft(p.dc/k)}`);
  const open=tb>need/kd;out('verdict',(bad.length?'This setting is '+bad.join(', ')+'. ':'This setting works. ')+(open?'':'No setting satisfies all three limits for this experiment.'));
  out('mcap',`Frame time ${ft(tau)} · ${fmt(k)} e⁻/Å²/s`);out('mcap2',fov(p).toFixed(0)+' nm across');frame(p)}
 // one detector frame: discs smeared along their path, then Poisson noise
-function frame(p){const px=fov(p)/N,n0=k*tau*100*px*px,R=p.d/2/px,sub=Math.max(1,Math.min(24,Math.ceil(p.v*tau/px))),f=new Float32Array(N*N).fill(1);
+function frame(p){const px=fov(p)/N,te=($('avg').checked?8:1)*tau,n0=k*te*100*px*px,R=p.d/2/px,sub=Math.max(1,Math.min(48,Math.ceil(p.v*te/px))),f=new Float32Array(N*N).fill(1);
  // damage: contrast fades once the critical dose has been passed
  const D=k*clock,fade=Math.exp(-Math.max(0,D/p.dc-.5));
- for(const q of P)for(let s=0;s<sub;s++){const L=p.v*tau*(s/sub-.5)/px,cx=q.x*N+L*Math.cos(q.a),cy=q.y*N+L*Math.sin(q.a);
+ for(const q of P)for(let s=0;s<sub;s++){const L=p.v*te*(s/sub-.5)/px,cx=q.x*N+L*Math.cos(q.a),cy=q.y*N+L*Math.sin(q.a);
   for(let j=Math.floor(cy-R-1);j<=cy+R+1;j++)for(let i=Math.floor(cx-R-1);i<=cx+R+1;i++){const e=Math.max(0,Math.min(1,R+.5-Math.hypot(i+.5-cx,j+.5-cy)));if(e)f[((j%N+N)%N)*N+(i%N+N)%N]-=p.c*fade*e/sub}}
+ // dislocations: straight lines across the frame, normal to their glide direction
+ if(line){f.fill(1);const q=P[0],ca=Math.cos(q.a),sa=Math.sin(q.a),sp=N*.5,off=(q.s||0)*N;for(let s=0;s<sub;s++){const L=off+p.v*te*(s/sub-.5)/px;for(let j=0;j<N;j++)for(let i=0;i<N;i++){let u=((i*ca+j*sa-L)%sp+sp)%sp;u=Math.min(u,sp-u);const e=Math.max(0,Math.min(1,R+.5-u));if(e)f[j*N+i]-=p.c*fade*e/sub}}}
  const g=new Float32Array(N*N);for(let i=0;i<N*N;i++)g[i]=poisson(n0*Math.max(0,f[i]));
- hist.push(g);if(hist.length>8)hist.shift();const use=$('avg').checked?hist:[g],m=n0*use.length,sd=Math.sqrt(m)*2.2+m*.35;
- paint($('mov'),N,N,i=>{let s=0;for(const h of use)s+=h[i];return Math.max(0,Math.min(255,150+110*(s-m)/sd))},false)}
+ // the sum of 8 consecutive frames has the counts and the blur of one frame 8 times as long
+ const m=n0,sd=Math.sqrt(m)*2.2+m*.35;
+ paint($('mov'),N,N,i=>Math.max(0,Math.min(255,150+110*(g[i]-m)/sd)),false)}
 // playback: at most 12 frames/s are shown; motion follows real time, slowed when the object would jump
 let last=0;function tick(now){if(now-last>85&&!document.hidden){last=now;const p=val(),adv=Math.min(p.v*Math.max(tau,.085),p.d*.6)/fov(p);clock=(clock+Math.max(tau,.085))%p.T;
-  for(const q of P){q.x=(q.x+adv*Math.cos(q.a)+1)%1;q.y=(q.y+adv*Math.sin(q.a)+1)%1;q.a+=.25*randn()}frame(p)}requestAnimationFrame(tick)}
-drag($('map'),(x,y)=>{const[a,b]=geo.inv(x,y);tau=Math.max(TR[0],Math.min(TR[1],a));k=Math.max(KR[0],Math.min(KR[1],b));hist=[];clock=0;req()});
-$('map').addEventListener('keydown',e=>{const m={ArrowLeft:[1/1.2,1],ArrowRight:[1.2,1],ArrowUp:[1,1.2],ArrowDown:[1,1/1.2]}[e.key];if(!m)return;e.preventDefault();tau=Math.max(TR[0],Math.min(TR[1],tau*m[0]));k=Math.max(KR[0],Math.min(KR[1],k*m[1]));hist=[];req()});
-document.querySelectorAll('input').forEach(e=>e.addEventListener('input',()=>{hist=[];clock=0;req()}));
+  if(line)P[0].s=((P[0].s||0)+adv)%1;else for(const q of P){q.x=(q.x+adv*Math.cos(q.a)+1)%1;q.y=(q.y+adv*Math.sin(q.a)+1)%1;q.a+=.25*randn()}frame(p)}requestAnimationFrame(tick)}
+drag($('map'),(x,y)=>{const[a,b]=geo.inv(x,y);tau=Math.max(TR[0],Math.min(TR[1],a));k=Math.max(KR[0],Math.min(KR[1],b));clock=0;req()});
+$('map').addEventListener('keydown',e=>{const m={ArrowLeft:[1/1.2,1],ArrowRight:[1.2,1],ArrowUp:[1,1.2],ArrowDown:[1,1/1.2]}[e.key];if(!m)return;e.preventDefault();tau=Math.max(TR[0],Math.min(TR[1],tau*m[0]));k=Math.max(KR[0],Math.min(KR[1],k*m[1]));req()});
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',()=>{clock=0;req()}));
 watch('mov','map');load('Liquid cell');requestAnimationFrame(tick);
 }
 </script>
