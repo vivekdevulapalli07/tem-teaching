@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scattering lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#tr{aspect-ratio:1.25}
+</style>
+</head>
+<body>
+<header>
+<h1>Scattering lab</h1>
+<p>Send electrons through a foil one at a time. Some pass untouched, some are deflected by nuclei, some lose energy to other electrons. What reaches each detector depends on thickness, atomic number and voltage.</p>
+</header>
+<main>
+<div class="scr"><canvas id="tr" aria-label="Electron paths through the foil"></canvas><div class="cap" id="tcap"></div><div class="cap2"><span style="color:#e6ece8">━</span> no scattering <span style="color:#6fc3ff">━</span> elastic <span style="color:#ff7fae">━</span> lost energy</div></div>
+<div class="side">
+ <div class="plot"><h3>Where the electrons go, against thickness</h3><canvas id="pt"></canvas></div>
+ <div class="plot"><h3>Angular distribution after the foil</h3><canvas id="pa"></canvas></div>
+</div>
+<div class="ctl">
+ <div class="row"><span class="lab">Material</span><div class="seg" id="mt"></div></div>
+ <div class="row"><label for="t">Thickness <output id="to"></output></label><input type="range" id="t" min="0.7" max="2.7" step="0.01" value="1.9"><label for="kv">Voltage <output id="kvo"></output></label><input type="range" id="kv" min="60" max="300" step="20" value="200"></div>
+ <div class="row"><label for="b">Objective aperture (semi-angle) <output id="bo"></output></label><input type="range" id="b" min="1" max="40" step="0.5" value="10"><label for="h">HAADF inner angle <output id="ho"></output></label><input type="range" id="h" min="30" max="120" step="2" value="60"></div>
+ <div class="row full"><div class="big"><div id="r1">–<span>Not scattered at all</span></div><div id="r2">–<span>Through the aperture (bright field)</span></div><div id="r3">–<span>On the HAADF detector</span></div><div id="r4">–<span>Lost energy</span></div></div><dl class="read" id="read"></dl></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>Elastic</h2><p>Deflection by the screened nucleus. It changes direction but almost no energy, and its cross-section grows roughly as Z<sup>1.3</sup> to Z² depending on angle. High angles mean close passes to the nucleus, which is why HAADF images show atomic number.</p></div>
+<div><h2>Inelastic</h2><p>Energy goes to plasmons, valence electrons or inner shells. The angles are tiny, so these electrons pass the aperture and blur the image through chromatic aberration. They also carry the chemistry (EELS) and cause X-rays and damage.</p></div>
+<div><h2>Mean free path</h2><p>The average distance between events, λ. The fraction that escapes one kind of event is e<sup>−t/λ</sup>. A specimen is thin when t is well below the elastic λ. At 200 kV this model gives about 16 nm for gold and 280 nm for carbon.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Find the thickness at which half of the electrons are unscattered, for carbon and for gold.</li><li>Compare the HAADF signal of aluminium and gold at 20 nm. What power of Z does the ratio suggest?</li><li>In gold, increase the thickness past 100 nm. What happens to the bright-field and HAADF signals? Is HAADF still a measure of mass?</li><li>Close the objective aperture at fixed thickness. How does the contrast between carbon and copper change?</li></ol></div>
+</section>
+<footer>Monte Carlo with 4000 electrons per setting: screened Rutherford elastic scattering (Joy, Monte Carlo Modeling for Electron Microscopy and Microanalysis) and an inelastic mean free path from the parameterisation of Malis, Cheng and Egerton (20 mrad) with a Lorentzian angular distribution cut at 20 mrad. The material is treated as amorphous, so there is no Bragg diffraction or channelling. Paths are drawn with the lateral scale stretched. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// line chart. o: {x:[lo,hi],y:[lo,hi],xl,yl,xlog,ylog,xt,yt,series:[{x,y,c,n,pts,dash}],vline}
+function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),L=46*d,B=32*d,T=10*d,R=12*d,ink=col('--ink'),mut=col('--mut');
+ const lx=o.xlog?Math.log10:v=>v,ly=o.ylog?Math.log10:v=>v,x0=lx(o.x[0]),x1=lx(o.x[1]),y0=ly(o.y[0]),y1=ly(o.y[1]);
+ const X=v=>L+(lx(v)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(ly(v)-y0)/(y1-y0))*(H-T-B);
+ c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.lineWidth=d;c.strokeStyle='rgba(128,128,128,.3)';c.fillStyle=mut;
+ const auto=(a,b,lg)=>{if(lg){const r=[];for(let e=Math.ceil(a-1e-9);e<=b+1e-9;e++)r.push(10**e);return r}const s=(b-a)/4,m=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(q=>q*m>=s)*m,r=[];for(let v=Math.ceil(a/k-1e-9)*k;v<=b+1e-9*k;v+=k)r.push(Math.abs(v)<k*1e-6?0:v);return r};
+ const lab=(v,lg)=>lg&&(v>=1e4||v<1e-2)?'10'+String(Math.round(Math.log10(v))).replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)]):String(+v.toPrecision(3)).replace('-','−');
+ c.textAlign='right';for(const v of o.yt||auto(y0,y1,o.ylog)){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(lab(v,o.ylog),L-6*d,Y(v)+4*d)}
+ c.textAlign='center';for(const v of o.xt||auto(x0,x1,o.xlog)){c.fillText(lab(v,o.xlog),Math.min(X(v),W-R-6*d),H-B+14*d)}
+ c.fillText(o.xl,(L+W-R)/2,H-3*d);
+ c.save();c.beginPath();c.rect(L,T,W-L-R,H-T-B);c.clip();if(o.under)o.under(c,X,Y,d);
+ for(const s of o.series){c.strokeStyle=c.fillStyle=s.c;c.lineWidth=2*d;c.setLineDash(s.dash?[5*d,4*d]:[]);
+  if(s.pts){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),(s.r||3)*d,0,7);c.fill()}}
+  else{c.beginPath();let on=false;for(let i=0;i<s.x.length;i++){const py=Y(s.y[i]);if(!isFinite(py)){on=false;continue}on?c.lineTo(X(s.x[i]),py):c.moveTo(X(s.x[i]),py);on=true}c.stroke()}}
+ c.setLineDash([]);if(o.vline!=null){c.strokeStyle=ink;c.setLineDash([4*d,4*d]);c.lineWidth=d;c.beginPath();c.moveTo(X(o.vline),T);c.lineTo(X(o.vline),H-B);c.stroke();c.setLineDash([])}
+ if(o.over)o.over(c,X,Y,d);c.restore();
+ let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
+ return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
+const MT=[['Carbon',6,12.011,2.0],['Aluminium',13,26.98,2.70],['Silicon',14,28.085,2.33],['Copper',29,63.55,8.96],['Gold',79,196.97,19.3]];let m=3;
+MT.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>{m=i;req()};$('mt').append(b)});
+const TMAX=500,ND=60,dep=[];for(let i=0;i<ND;i++)dep.push(5*(TMAX/5)**(i/(ND-1)));
+function phys(){const[,Z,A,rho]=MT[m],E=num('kv'),al=3.4e-3*Z**.67/E,sg=5.21e-21*Z*Z/E/E*4*PI/(al*(1+al))*((E+511)/(E+1022))**2,le=A/(6.022e23*rho*sg)*1e7; // nm
+ const f=(1+E/1022)/(1+E/511)**2,em=7.6*Z**.36,li=106*f*E/(em*Math.log(2*20*E/em));return{al,le,li,te:em*1.3/(2*E)*1e-3,E}} // inelastic λ for a 20 mrad collection angle, where the dipole formula saturates; characteristic angle in rad
+const NE=4000;let key='',P,ang,st;
+// follow each electron through the thickest foil; note its direction and history at every depth
+function run(){P=phys();rnd=mulberry(12);ang=new Float32Array(NE*ND);st=new Uint8Array(NE*ND);const ltot=1/(1/P.le+1/P.li),pe=ltot/P.le;
+ for(let e=0;e<NE;e++){let ux=0,uy=0,uz=1,z=0,s=0,k=0;for(;;){const zn=z-Math.log(1-rnd())*ltot*uz;while(k<ND&&dep[k]<=zn){ang[e*ND+k]=Math.acos(Math.min(1,uz));st[e*ND+k]=s;k++}if(k>=ND)break;z=zn;let c;if(rnd()<pe){const r=rnd();c=1-2*P.al*r/(1+P.al-r);s|=1}else{const r=rnd(),q=P.te*Math.sqrt((1+(.02/P.te)**2)**r-1);c=Math.cos(q);s|=2}
+   const sn=Math.sqrt(1-c*c),f=2*PI*rnd(),cf=Math.cos(f),sf=Math.sin(f);if(uz>.99999){ux=sn*cf;uy=sn*sf;uz=c}else{const w=Math.sqrt(1-uz*uz),a=ux*c+sn*(ux*uz*cf-uy*sf)/w,b=uy*c+sn*(uy*uz*cf+ux*sf)/w;uz=uz*c-sn*cf*w;ux=a;uy=b}if(uz<.02){while(k<ND){ang[e*ND+k]=PI/2;st[e*ND+k]=s;k++}break}}}}
+const pc=v=>v>=.1?(v*100).toFixed(0)+' %':v>=.001?(v*100).toFixed(1)+' %':'< 0.1 %';
+function draw(){[...$('mt').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===m));const k=m+'|'+$('kv').value;if(k!==key){run();key=k}const t=10**num('t'),b=num('b')*1e-3,h=num('h')*1e-3;out('to',t.toFixed(0)+' nm');out('kvo',num('kv')+' kV');out('bo',num('b')+' mrad');out('ho',num('h')+' mrad');
+ const S=[[],[],[],[]];for(let q=0;q<ND;q++){let a=0,c=0,d=0,l=0;for(let e=0;e<NE;e++){const x=ang[e*ND+q],s=st[e*ND+q];if(!s)a++;if(x<=b)c++;if(x>=h&&x<.25)d++;if(s&2)l++}[a,c,d,l].forEach((v,i)=>S[i].push(v/NE))}
+ plot($('pt'),{x:[5,500],y:[0,1],xlog:1,xt:[5,10,20,50,100,200,500],xl:'Thickness (nm)',vline:t,series:[{x:dep,y:S[1],c:col('--acc'),n:'bright field'},{x:dep,y:S[0],c:col('--mut'),n:'unscattered',dash:1},{x:dep,y:S[2],c:GREEN,n:'HAADF'},{x:dep,y:S[3],c:PINK,n:'lost energy'}]});
+ let q=0;while(q<ND-1&&dep[q+1]<=t*1.001)q++;const at=i=>{if(q>=ND-1)return S[i][q];const f=(t-dep[q])/(dep[q+1]-dep[q]);return S[i][q]*(1-f)+S[i][q+1]*f};['r1','r2','r3','r4'].forEach((r,i)=>$(r).firstChild.nodeValue=pc(at(i)));
+ {const nb=26,x=[],y=new Array(nb).fill(0),e0=Math.log(1),e1=Math.log(400);for(let e=0;e<NE;e++){const v=ang[e*ND+q]*1e3;if(v<1)continue;const j=Math.floor((Math.log(v)-e0)/(e1-e0)*nb);if(j<nb)y[j]++}for(let j=0;j<nb;j++){const a=Math.exp(e0+(e1-e0)*j/nb),c=Math.exp(e0+(e1-e0)*(j+1)/nb);x.push(Math.sqrt(a*c));y[j]=y[j]?y[j]/NE/(PI*(c*c-a*a)*1e-6):NaN}
+  const mx=10**Math.ceil(Math.log10(Math.max(1,...y.filter(isFinite)))),sh=(c,X,Y,d,a,z,f)=>{c.fillStyle=f;c.fillRect(X(a),0,X(z)-X(a),1e4)};plot($('pa'),{x:[1,400],y:[mx*1e-6,mx],xlog:1,ylog:1,xt:[1,10,100],xl:'Angle (mrad)  ·  vertical: fraction per steradian',series:[{x,y,c:col('--acc')},{x,y,c:col('--acc'),pts:1}],under:(c,X,Y,d)=>{sh(c,X,Y,d,1,num('b'),'rgba(90,130,255,.16)');sh(c,X,Y,d,num('h'),250,'rgba(31,157,118,.18)')}})}
+ // drawn paths: a separate small set, lateral scale stretched with thickness
+ const cv=$('tr'),d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),y0=H*.2,y1=H*.62,sc=(y1-y0)/t,lx=sc*3;c.clearRect(0,0,W,H);const g=c.createLinearGradient(0,y0,0,y1);c.fillStyle=['#3a3f45','#55606a','#465a66','#6b4a34','#6b5a24'][m];c.fillRect(W*.06,y0,W*.88,y1-y0);
+ rnd=mulberry(5);const lt=1/(1/P.le+1/P.li),pe=lt/P.le,order=[];for(let e=0;e<70;e++){let x=0,z=0,ux=0,uz=1,s=0,pts=[[0,0]];for(let it=0;it<400;it++){let l=-Math.log(1-rnd())*lt;if(z+l*uz>=t){const r=(t-z)/uz;x+=ux*r;z=t;pts.push([x,z]);break}x+=ux*l;z+=uz*l;if(z<0)break;pts.push([x,z]);let q;if(rnd()<pe){const r=rnd();q=Math.acos(1-2*P.al*r/(1+P.al-r));s|=1}else{q=P.te*Math.sqrt((1+(.02/P.te)**2)**rnd()-1);s|=2}q*=Math.cos(2*PI*rnd());const a=Math.atan2(ux,uz)+q;ux=Math.sin(a);uz=Math.cos(a)}order.push([s,pts,ux,uz,(e+.5)/70-.5])}
+ order.sort((a,b)=>(a[0]?1:0)-(b[0]?1:0));for(const[s,p,ux,uz,o]of order){c.strokeStyle=s&2?'#ff7fae':s&1?'#6fc3ff':'#e6ece8';c.globalAlpha=s?.85:.5;c.lineWidth=1.2*d;c.beginPath();const X=x=>W/2+o*W*.12+x*lx;c.moveTo(X(0),0);for(const[x,z]of p)c.lineTo(X(x),y0+z*sc);const z=p[p.length-1][1];if(z>=t&&uz>.05){const dy=H-y1;c.lineTo(X(p[p.length-1][0])+ux/uz*3*dy,H)}c.stroke()}c.globalAlpha=1;
+ out('tcap',`${MT[m][0]}, ${t.toFixed(0)} nm at ${num('kv')} kV`);
+ rows('read',[['Elastic mean free path',P.le.toFixed(P.le<10?1:0)+' nm'],['Inelastic mean free path',P.li.toFixed(0)+' nm'],['t / λ elastic',(t/P.le).toFixed(2)],['Average number of events',(t/lt).toFixed(1)]])}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));watch('tr','pt','pa');req();
+}
+</script>
+</body>
+</html>

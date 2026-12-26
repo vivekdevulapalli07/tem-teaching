@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Column ray lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#col{aspect-ratio:.74}#scr{aspect-ratio:1}main{align-items:start}
+</style>
+</head>
+<body>
+<header>
+<h1>Column ray lab</h1>
+<p>One microscope, two pictures. The objective lens forms a diffraction pattern and an image at different heights, and the intermediate lens decides which of them reaches the screen. Trace the rays, insert the apertures, and switch between the two.</p>
+</header>
+<main>
+<div class="scr"><canvas id="col" class="pick" aria-label="Ray diagram of the column; drag the apertures sideways"></canvas><div class="cap">Drag an aperture sideways to move it</div></div>
+<div class="side">
+ <div class="scr"><canvas id="scr" aria-label="Viewing screen"></canvas><div class="cap" id="scap"></div></div>
+ <div class="ctl" style="grid-column:auto;grid-template-columns:minmax(0,1fr)">
+  <div class="row"><span class="lab">Intermediate lens</span><div class="seg"><button id="im">Image mode</button><button id="di">Diffraction mode</button></div>
+  <label for="fi">Strength <output id="fio"></output></label><input type="range" id="fi" min="0.4" max="0.8" step="0.001" value="0.722"></div>
+  <p class="hint" id="msg" role="status"></p>
+ </div>
+</div>
+<div class="ctl">
+ <div class="row"><span class="lab">Objective aperture (back focal plane)</span><div class="seg"><button id="o0">Out</button><button id="o1">On direct beam</button><button id="o2">On a diffracted beam</button></div><label for="ro">Radius <output id="roo"></output></label><input type="range" id="ro" min="0.06" max="1" step="0.01" value="1"></div>
+ <div class="row"><span class="lab">Selected-area aperture (first image plane)</span><div class="seg"><button id="s0">Out</button><button id="s1">On grain A</button><button id="s2">On grain B</button></div><label for="rs">Radius <output id="rso"></output></label><input type="range" id="rs" min="0.1" max="1" step="0.01" value="1"></div>
+ <div class="row"><label for="cv">Beam convergence <output id="cvo"></output></label><input type="range" id="cv" min="0" max="0.12" step="0.002" value="0"><label for="df">Objective defocus <output id="dfo"></output></label><input type="range" id="df" min="-0.12" max="0.12" step="0.002" value="0">
+ <div class="seg"><button id="ct" aria-pressed="false">Colour by origin</button></div></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>Two special planes</h2><p>In the back focal plane, rays meet that left the specimen in the same direction. In the first image plane, rays meet that left the same point. Every electron passes through both, so both pictures exist at once.</p></div>
+<div><h2>Two apertures</h2><p>The objective aperture chooses directions, so it controls contrast in the image. The selected-area aperture chooses places, so it controls which region contributes to the diffraction pattern.</p></div>
+<div><h2>Between the modes</h2><p>At other settings each beam still carries its own image, but the images do not overlap. A strongly defocused diffraction pattern is a set of small shadow images, one per beam. It is a practical way to see which area diffracts where.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Drag the strength slowly from image mode to diffraction mode. Describe what happens to the picture carried by each beam.</li><li>In image mode, put the objective aperture on the direct beam. Which grain becomes darker, and why? Then move it to a diffracted beam.</li><li>In diffraction mode, place the selected-area aperture on grain A, then on grain B. How are the two patterns related?</li><li>Add convergence in diffraction mode. What do the spots become? In image mode with defocus, what does it do to sharpness?</li></ol></div>
+</section>
+<footer>Thin lenses and exact 2 × 2 ray matrices. Distances are compressed: a real objective has a focal length of 1 to 3 mm, magnifies about 50 times, and is followed by several more lenses. Angles are drawn 50 to 100 times too large. Image rotation in the magnetic field and aberrations are left out. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+// line chart. o: {x:[lo,hi],y:[lo,hi],xl,yl,xlog,ylog,xt,yt,series:[{x,y,c,n,pts,dash}],vline}
+function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),L=46*d,B=32*d,T=10*d,R=12*d,ink=col('--ink'),mut=col('--mut');
+ const lx=o.xlog?Math.log10:v=>v,ly=o.ylog?Math.log10:v=>v,x0=lx(o.x[0]),x1=lx(o.x[1]),y0=ly(o.y[0]),y1=ly(o.y[1]);
+ const X=v=>L+(lx(v)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(ly(v)-y0)/(y1-y0))*(H-T-B);
+ c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.lineWidth=d;c.strokeStyle='rgba(128,128,128,.3)';c.fillStyle=mut;
+ const auto=(a,b,lg)=>{if(lg){const r=[];for(let e=Math.ceil(a-1e-9);e<=b+1e-9;e++)r.push(10**e);return r}const s=(b-a)/4,m=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(q=>q*m>=s)*m,r=[];for(let v=Math.ceil(a/k-1e-9)*k;v<=b+1e-9*k;v+=k)r.push(Math.abs(v)<k*1e-6?0:v);return r};
+ const lab=(v,lg)=>lg&&(v>=1e4||v<1e-2)?'10'+String(Math.round(Math.log10(v))).replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)]):String(+v.toPrecision(3)).replace('-','−');
+ c.textAlign='right';for(const v of o.yt||auto(y0,y1,o.ylog)){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(lab(v,o.ylog),L-6*d,Y(v)+4*d)}
+ c.textAlign='center';for(const v of o.xt||auto(x0,x1,o.xlog)){c.fillText(lab(v,o.xlog),Math.min(X(v),W-R-6*d),H-B+14*d)}
+ c.fillText(o.xl,(L+W-R)/2,H-3*d);
+ c.save();c.beginPath();c.rect(L,T,W-L-R,H-T-B);c.clip();if(o.under)o.under(c,X,Y,d);
+ for(const s of o.series){c.strokeStyle=c.fillStyle=s.c;c.lineWidth=2*d;c.setLineDash(s.dash?[5*d,4*d]:[]);
+  if(s.pts){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),(s.r||3)*d,0,7);c.fill()}}
+  else{c.beginPath();let on=false;for(let i=0;i<s.x.length;i++){const py=Y(s.y[i]);if(!isFinite(py)){on=false;continue}on?c.lineTo(X(s.x[i]),py):c.moveTo(X(s.x[i]),py);on=true}c.stroke()}}
+ c.setLineDash([]);if(o.vline!=null){c.strokeStyle=ink;c.setLineDash([4*d,4*d]);c.lineWidth=d;c.beginPath();c.moveTo(X(o.vline),T);c.lineTo(X(o.vline),H-B);c.stroke();c.setLineDash([])}
+ if(o.over)o.over(c,X,Y,d);c.restore();
+ let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
+ return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
+// heights: specimen 0, objective at U, screen at ZS; objective f = 1
+const U=1.5,FO=1,ZI=6.5,ZS=11,BF=U+FO,IM=U+U*FO/(U-FO),TH=.52,XM=.34; // back focal plane, first image plane, Bragg angle, specimen half width
+const PI_IM=1/(ZI-IM)+1/(ZS-ZI),PI_DI=1/(ZI-BF)+1/(ZS-ZI); // lens powers that focus image / diffraction on the screen
+let oa={x:0,y:0},sa={x:0,y:0},byO=false;
+// specimen: grains A and B with different beams [angle x, angle y, intensity], a hole and a dark particle
+const NB=88,cls=new Uint8Array(NB*NB),rotB=33*PI/180,beams=[0,rotB].map((r,k)=>{const b=[];for(const[p,q,I]of k?[[1,0,.06],[-1,0,.06],[0,1,.04],[0,-1,.04]]:[[1,0,.2],[-1,0,.1],[0,1,.06],[0,-1,.06]])b.push([TH*(p*Math.cos(r)-q*Math.sin(r)),TH*(p*Math.sin(r)+q*Math.cos(r)),I]);b.push([0,0,1-b.reduce((a,v)=>a+v[2],0)]);return b});
+for(let j=0;j<NB;j++)for(let i=0;i<NB;i++){const x=(i+.5)/NB*2-1,y=1-(j+.5)/NB*2;let c=x+.25*Math.sin(3*y)<0?1:2;if(Math.hypot(x-.62,y+.6)<.22)c=3;if(Math.hypot(x+.5,y+.55)<.13||Math.hypot(x-.35,y-.5)<.1)c=4;cls[j*NB+i]=c}
+// ray (x,t) from the specimen; returns [x at objective, slope after it, x at screen, ...]
+function trace(x,t,P){const u=U+num('df'),x1=x+t*u,t1=t-x1/FO,xb=x1+t1*FO,xi=x1+t1*(IM-U),x2=x1+t1*(ZI-U),t2=t1-x2*P;return{x1,t1,xb,xi,x2,t2,xs:x2+t2*(ZS-ZI),u}}
+const SW=1.75; // half width of the screen
+function screen(P){const n=200,a=new Float32Array(n*n*3),ro=num('ro'),rs=num('rs'),cv=num('cv'),ns=cv>0?37:1,sp=[];for(let k=0;k<ns;k++){const r=cv*Math.sqrt((k+.5)/ns),p=k*2.39996;sp.push(ns===1?[0,0]:[r*Math.cos(p),r*Math.sin(p)])}
+ const m1=trace(1,0,P),m2=trace(0,1,P); // linear: position = A x + B t
+ const step=Math.max(1,Math.abs(m1.xs)*2*XM/NB/(2*SW/n)),hw=Math.ceil(step/2);let blocked=0,tot=0;
+ for(let j=0;j<NB;j++)for(let i=0;i<NB;i++){const c=cls[j*NB+i],x=((i+.5)/NB*2-1)*XM,y=(1-(j+.5)/NB*2)*XM;const B=c===3?[[0,0,1]]:c===4?beams[0].map(b=>[b[0],b[1],b[2]*(b[0]||b[1]?0:.35)]):beams[c-1];
+  for(const b of B)for(const s of sp){const tx=b[0]+s[0],ty=b[1]+s[1];if(!b[2])continue;tot+=b[2]/ns;if(Math.hypot(m1.xb*x+m2.xb*tx-oa.x,m1.xb*y+m2.xb*ty-oa.y)>ro&&ro<1)continue;if(Math.hypot(m1.xi*x+m2.xi*tx-sa.x,m1.xi*y+m2.xi*ty-sa.y)>rs&&rs<1)continue;
+   const X=n/2+(m1.xs*x+m2.xs*tx)/SW*n/2,Y=n/2-(m1.xs*y+m2.xs*ty)/SW*n/2,I=b[2]/ns,h=step>1.2?step/2:cv>0?1.8:1.1;const col=byO?(c===1?[1,.45,.35]:c===2?[.35,.65,1]:[.8,.8,.8]):[1,1,1];
+   for(let q=Math.floor(Y-h-1);q<=Y+h+1;q++)for(let p=Math.floor(X-h-1);p<=X+h+1;p++){if(p<0||q<0||p>=n||q>=n)continue;const w=Math.max(0,Math.min(1,h+.5-Math.abs(p+.5-X)))*Math.max(0,Math.min(1,h+.5-Math.abs(q+.5-Y)))/(4*h*h),k=3*(q*n+p);a[k]+=I*w*col[0];a[k+1]+=I*w*col[1];a[k+2]+=I*w*col[2]}}}
+ return[a,n]}
+function draw(){const P=num('fi'),ro=num('ro'),rs=num('rs');out('fio',(P/PI_IM*100).toFixed(0)+' % of image mode');out('roo',ro>=1?'out':ro.toFixed(2));out('rso',rs>=1?'out':rs.toFixed(2));out('cvo',num('cv')?(num('cv')/TH).toFixed(2)+' of the Bragg spacing':'parallel');out('dfo',num('df')?(num('df')>0?'+':'')+num('df').toFixed(2):'in focus');
+ const eI=Math.abs(P-PI_IM)<.012,eD=Math.abs(P-PI_DI)<.012;$('im').setAttribute('aria-pressed',eI);$('di').setAttribute('aria-pressed',eD);
+ {const[a,n]=screen(P);let v=[];for(let i=1;i<n*n*3;i+=3)if(a[i]>0)v.push(a[i]);v.sort((x,y)=>x-y);const spread=v.length/(n*n),mx=(v[Math.floor(v.length*.995)]||1),lg=eD||spread<.06;const f=lg?x=>255*Math.min(1,Math.log(1+x/mx*400)/Math.log(401)):x=>255*Math.min(1,x/mx);
+  const cv=$('scr');fit(cv);const c=cv.getContext('2d'),o=document.createElement('canvas');o.width=o.height=n;const id=o.getContext('2d').createImageData(n,n);for(let i=0;i<n*n;i++){for(let k=0;k<3;k++)id.data[4*i+k]=f(a[3*i+k]);id.data[4*i+3]=255}o.getContext('2d').putImageData(id,0,0);c.drawImage(o,0,0,cv.width,cv.height);
+  out('scap','Screen: '+(eI?'image':eD?'diffraction pattern (log scale)':'between the two modes'))}
+ // ray diagram
+ const cv=$('col'),d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),top=-1.1,Y=z=>H*.03+(z-top)/(ZS-top)*H*.93,sx=W*.2,X=x=>W*.5+x*sx;c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;
+ const line=(z,t,s)=>{c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=d;c.setLineDash([4*d,4*d]);c.beginPath();c.moveTo(X(-2.35),Y(z));c.lineTo(X(1.7),Y(z));c.stroke();c.setLineDash([]);c.fillStyle='#9fb0a8';c.textAlign='left';c.fillText(t,X(1.05),Y(z)-5*d);if(s)c.fillText(s,X(1.05),Y(z)+14*d)};
+ line(BF,'Back focal plane','diffraction');line(IM,'First image plane','image');line(ZS,'Screen');
+ const lens=(z,w,t)=>{c.strokeStyle='#8aa5ff';c.fillStyle='rgba(138,165,255,.14)';c.lineWidth=2*d;c.beginPath();c.ellipse(X(0),Y(z),w*sx,7*d,0,0,7);c.fill();c.stroke();c.fillStyle='#cfd8d3';c.textAlign='left';c.fillText(t,X(-2.35),Y(z)-10*d)};
+ lens(U,1.75,'Objective lens');lens(ZI,1.75,'Intermediate lens');
+ const beamC=['#ff7a8a','#dcf46e','#6fc3ff'],ptC=['#ffb14a','#e6ece8','#7de0a5'];
+ [-1,0,1].forEach((o,oi)=>[-1,0,1].forEach((b,bi)=>{const sub=num('cv')>0?[-num('cv'),num('cv')]:[0];for(const s of sub){const x=o*XM*.85,t=b*TH+s,r=trace(x,t,P);c.strokeStyle=byO?ptC[oi]:beamC[bi];c.lineWidth=1.5*d;c.globalAlpha=.9;c.beginPath();c.moveTo(X(x-s*1.1),Y(top));c.lineTo(X(x),Y(0));c.lineTo(X(r.x1),Y(U));
+  let zEnd=ZI,xb=r.xb,stop=null;if(ro<1&&Math.hypot(xb-oa.x,-oa.y)>ro)stop=[BF,xb];else if(rs<1&&Math.hypot(r.xi-sa.x,-sa.y)>rs)stop=[IM,r.xi];
+  if(stop){c.lineTo(X(stop[1]),Y(stop[0]));c.stroke();continue}c.lineTo(X(r.x2),Y(ZI));c.lineTo(X(r.xs),Y(ZS));c.stroke()}}));c.globalAlpha=1;
+ c.fillStyle='#b9c4be';c.fillRect(X(-XM),Y(0)-3*d,2*XM*sx,6*d);c.fillStyle='#cfd8d3';c.textAlign='left';c.fillText('Specimen',X(-2.35),Y(0)+4*d);c.fillText('Illumination',X(.95),Y(top)+14*d);
+ const ap=(z,a,r,t)=>{if(r>=1)return;c.fillStyle='#d9822b';const l=a.x-r,q=a.x+r;c.fillRect(X(-1.6),Y(z)-3*d,Math.max(0,X(l)-X(-1.6)),6*d);c.fillRect(X(q),Y(z)-3*d,Math.max(0,X(1)-X(q)),6*d);c.textAlign='left';c.fillText(t,X(-2.35),Y(z)-8*d)};
+ ap(BF,oa,ro,'Objective aperture');ap(IM,sa,rs,'SA aperture');
+ out('msg',eI?'The intermediate lens is focused on the first image plane.':eD?'The intermediate lens is focused on the back focal plane.':P<PI_IM&&P>PI_DI?'The intermediate lens is focused between the back focal plane and the image plane.':'The intermediate lens is focused beyond both planes.')}
+const sv=(i,v)=>{$(i).value=v},R=[['im',()=>sv('fi',PI_IM)],['di',()=>sv('fi',PI_DI)],['o0',()=>{sv('ro',1);oa={x:0,y:0}}],['o1',()=>{sv('ro',.2);oa={x:0,y:0}}],['o2',()=>{sv('ro',.2);oa={x:TH*FO,y:0}}],['s0',()=>{sv('rs',1);sa={x:0,y:0}}],['s1',()=>{sv('rs',.22);sa={x:.4,y:0}}],['s2',()=>{sv('rs',.22);sa={x:-.38,y:0}}],['ct',()=>{byO=!byO;$('ct').setAttribute('aria-pressed',byO)}]];
+for(const[i,f]of R)$(i).onclick=()=>{f();req()};
+let which=null;$('col').addEventListener('pointerdown',e=>{const r=$('col').getBoundingClientRect(),z=-1.1+((e.clientY-r.top)/r.height-.03)/.93*(ZS+1.1);which=Math.abs(z-BF)<Math.abs(z-IM)?'o':'s';if(z>ZI||z<U*.6)which=null},true);
+drag($('col'),x=>{const v=Math.max(-.95,Math.min(.95,(x-.5)/.2));if(which==='o'&&num('ro')<1){oa={x:v,y:0};req()}if(which==='s'&&num('rs')<1){sa={x:v,y:0};req()}});
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));watch('col','scr');sv('fi',PI_IM);req();
+}
+</script>
+</body>
+</html>
