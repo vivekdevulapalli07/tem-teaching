@@ -91,7 +91,7 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
 <div><h2>First order cancels</h2><p>A hexapole kicks each ray in proportion to r², with three-fold symmetry. That kick is the triangular distortion. The transfer doublet images the centre of hexapole 1 onto the centre of hexapole 2 with magnification −1, so the second kick undoes the first.</p></div>
 <div><h2>Second order stays</h2><p>Inside a hexapole of finite length the ray has already moved outward or inward when it receives the rest of its kick. That leaves a small outward push proportional to r³, the same in both hexapoles, and opposite in sign to the C₃ of a round lens. It grows as current squared.</p></div>
 <div><h2>What is left</h2><p>When C₃ is cancelled, C₅ and any mismatch between the hexapoles set the limit. A rotation of a fraction of a degree already brings back more three-fold astigmatism than an Ångström probe tolerates.</p></div>
-<div class="try"><h2>Try this</h2><ol><li>Start uncorrected and raise the current. Why does the C₃ curve start flat instead of falling straight away?</li><li>Press Hexapole 1 only. The spot becomes a large three-pointed figure. Which term is this, and why is it much larger than the C₃ blur you removed?</li><li>From Corrected, rotate hexapole 2 by 0.3°. Compare the probe radius with the diffraction limit.</li><li>Double C₃ from 1.0 to 2.0 mm. By what factor must the current rise? Check it on the plot.</li></ol></div>
+<div class="try"><h2>Try this</h2><ol><li>Start uncorrected and raise the current. Why does the C₃ curve start flat instead of falling straight away?</li><li>Press Hexapole 1 only. The spot becomes a large round disc, although the cross-section after hexapole 1 is a triangle: three-fold astigmatism sends each ring of rays onto a circle, traced twice. The three-pointed figure appears only away from focus. Which term is this, and why is it much larger than the C₃ blur you removed?</li><li>From Corrected, rotate hexapole 2 by 0.3°. Compare the probe radius with the diffraction limit.</li><li>Double C₃ from 1.0 to 2.0 mm. By what factor must the current rise? Check it on the plot.</li></ol></div>
 </section>
 <footer>Rays are integrated through w″ = k w̄² in two 30 mm hexapoles, with an ideal −1 transfer between them and an objective of f = 1.7 mm at 300 kV. The probe is evaluated at best focus. 100% current corrects a 1.2 mm lens to third order. Fringe fields, the C₅ of the round lenses and chromatic aberration are left out. Self-contained HTML, no dependencies.</footer>
 
@@ -139,22 +139,24 @@ function hexa(r,kr,ki,path,frac=1){const h=L*frac/NS,f=q=>{const a=q[0]*q[0]-q[1
 const st=()=>{const I=num('cur')/100,p=3*num('rot')*PI/180,q=num('rat')/100;return{k1:K0*I,k2r:K0*I*q*Math.cos(p),k2i:K0*I*q*Math.sin(p),c3:num('c3')*1e-3,a:num('al')*1e-3}};
 function trace(x,y,s,path){const r0=[x,y,0,0];let r=hexa(r0,s.k1,0,path&&path.h1);r=[L*r[2]-r[0],L*r[3]-r[1],-r[2],-r[3]];if(path)path.r2=r;r=hexa(r,s.k2r,s.k2i,path&&path.h2);
  const tx=r[0]/F,ty=r[1]/F,t2=tx*tx+ty*ty;return{r,X:F*r[2]-s.c3*t2*tx,Y:F*r[3]-s.c3*t2*ty}}
-// aberration coefficients from the traced landing positions on two rings
+// aberration coefficients from the traced landing positions on three rings; the third separates C3 from C5
 function coef(s){const g=th=>{let a=0,br=0,bi=0;const N=36;for(let i=0;i<N;i++){const p=2*PI*i/N,x=F*th*Math.cos(p),y=F*th*Math.sin(p),o=trace(x,y,s);
   a+=(o.X*Math.cos(p)+o.Y*Math.sin(p))/N; br+=-(o.X*Math.cos(2*p)-o.Y*Math.sin(2*p))/N; bi+=-(o.Y*Math.cos(2*p)+o.X*Math.sin(2*p))/N}return[a,Math.hypot(br,bi)]};
- const t1=.006,t2=.012,a=g(t1),b=g(t2);return{c3:(b[0]/t2-a[0]/t1)/(t2*t2-t1*t1),a2:b[1]/t2/t2}}
+ const t=[.004,.008,.012],u=t.map(q=>q*q),o=t.map(g),y=o.map((q,i)=>q[0]/t[i]),d1=(y[1]-y[0])/(u[1]-u[0]),d2=(y[2]-y[1])/(u[2]-u[1]),c5=(d2-d1)/(u[2]-u[0]);return{c3:d1-c5*(u[0]+u[1]),a2:o[2][1]/u[2]}}
 const spot=s=>{const P=[];for(let j=1;j<=10;j++)for(let i=0;i<6*j;i++){const p=2*PI*i/(6*j)+j*.13,q=F*s.a*j/10,x=q*Math.cos(p),y=q*Math.sin(p),o=trace(x,y,s);P.push([o.X*1e9,o.Y*1e9,o.r[0],o.r[1],j])}
  let n=0,m=0;for(const p of P){n+=p[0]*p[2]+p[1]*p[3];m+=p[2]*p[2]+p[3]*p[3]}const c=n/m;let q=0;for(const p of P){p[0]-=c*p[2];p[1]-=c*p[3];q+=p[0]*p[0]+p[1]*p[1]}return[P,Math.sqrt(q/P.length)]};
 let zf=.05;const Z=[.08,.26,.52,.70,.86,.985]; // hexapole 1, hexapole 2, objective, specimen as fractions of width
+const TL=[.32,.46]; // the two lenses of the transfer doublet
 const hue=p=>`hsl(${p*180/PI} 85% 65%)`;
 function at(f,x,y,s){ // beam position (m) at column fraction f
  const sc=(a,b)=>(f-a)/(b-a),path={h1:[],h2:[]},o=trace(x,y,s,path);
  if(f<=Z[0])return[x,y];if(f<Z[1])return path.h1[Math.min(NS-1,Math.floor(sc(Z[0],Z[1])*NS))];
- if(f<=Z[2]){const u=sc(Z[1],Z[2]),e=path.h1[NS-1],i=path.r2;return[e[0]*(1-u)+i[0]*u,e[1]*(1-u)+i[1]*u]}
+ if(f<=Z[2]){const e=path.h1[NS-1],i=path.r2,g=L/(Z[1]-Z[0]),go=(r,w)=>[r[0]+w*g*r[2],r[1]+w*g*r[3]]; // straight to lens 1, crossover, lens 2, straight on
+  if(f<=TL[0])return go(e,f-Z[1]);if(f>=TL[1])return go(i,f-Z[2]);const u=sc(...TL),p=go(e,TL[0]-Z[1]),q=go(i,TL[1]-Z[2]);return[p[0]*(1-u)+q[0]*u,p[1]*(1-u)+q[1]*u]}
  if(f<Z[3])return path.h2[Math.min(NS-1,Math.floor(sc(Z[2],Z[3])*NS))];if(f<=Z[4])return o.r;
  const u=1-sc(Z[4],Z[5]);return[o.r[0]*u,o.r[1]*u]}
 const EX=5; // distortion exaggeration in the column and cross-section views
-function ideal(f){return f<=Z[1]?1:f<=Z[2]?1-2*(f-Z[1])/(Z[2]-Z[1]):f<=Z[4]?-1:-(1-(f-Z[4])/(Z[5]-Z[4]))}
+function ideal(f){return f<=TL[0]?1:f<=TL[1]?1-2*(f-TL[0])/(TL[1]-TL[0]):f<=Z[4]?-1:-(1-(f-Z[4])/(Z[5]-Z[4]))}
 const shown=(f,x,y,s)=>{const p=at(f,x,y,s),i=ideal(f);return[i*x+EX*(p[0]-i*x),i*y+EX*(p[1]-i*y)]};
 function draw(){const s=st(),R=F*s.a;
  out('curo',num('cur').toFixed(1)+' %');out('rato',num('rat').toFixed(1)+' %');out('roto',num('rot').toFixed(1)+'°');out('alo',num('al')+' mrad');out('c3o',num('c3').toFixed(2)+' mm');out('mag',EX+'×');
@@ -162,7 +164,7 @@ function draw(){const s=st(),R=F*s.a;
   const box=(a,b,t,f)=>{c.fillStyle=f;c.fillRect(a*W,m-H*.34,(b-a)*W,H*.68);c.fillStyle='#cfd8d3';c.fillText(t,(a+b)/2*W,H-12*d)};
   box(Z[0],Z[1],'Hexapole 1','rgba(217,130,43,.20)');box(Z[2],Z[3],'Hexapole 2','rgba(217,130,43,.20)');
   c.fillStyle='#cfd8d3';c.fillText('Transfer doublet',(Z[1]+Z[2])/2*W,H-12*d);c.fillText('Objective',Z[4]*W,H-12*d);
-  c.strokeStyle='rgba(138,165,255,.8)';c.lineWidth=2*d;for(const q of[.32,.46,Z[4]]){c.beginPath();c.ellipse(q*W,m,5*d,H*.33,0,0,7);c.stroke()}
+  c.strokeStyle='rgba(138,165,255,.8)';c.lineWidth=2*d;for(const q of[...TL,Z[4]]){c.beginPath();c.ellipse(q*W,m,5*d,H*.33,0,0,7);c.stroke()}
   c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=d;c.beginPath();c.moveTo(0,m);c.lineTo(W,m);c.stroke();
   for(const f of[-1,-.75,-.5,-.25,.25,.5,.75,1]){c.strokeStyle=f>0?hue(0):hue(PI);c.lineWidth=1.6*d;c.beginPath();for(let i=0;i<=150;i++){const z=i/150*Z[5],p=shown(z,f*R,0,s),X=z*W,Y=m-p[0]*sc;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke()}
   c.strokeStyle='#fff';c.setLineDash([5*d,4*d]);c.beginPath();c.moveTo(zf*W,m-H*.36);c.lineTo(zf*W,m+H*.36);c.stroke();c.setLineDash([])}
@@ -174,7 +176,7 @@ function draw(){const s=st(),R=F*s.a;
   for(const p of P){c.fillStyle=hue(Math.atan2(p[3],p[2]));c.beginPath();c.arc(W/2+p[0]*sc,W/2-p[1]*sc,2.2*d,0,7);c.fill()}
   c.strokeStyle='#dcf46e';c.lineWidth=1.5*d;c.beginPath();c.arc(W/2,W/2,Math.max(2*d,diff*sc),0,7);c.stroke();
   const n=10**Math.floor(Math.log10(mx)),b=n*(mx/n>5?5:mx/n>2?2:1);c.fillStyle='#fff';c.fillRect(14*d,W-20*d,b*sc,3*d);c.font=`${12*d}px Inter,sans-serif`;c.fillText(b>=1?b+' nm':Math.round(b*1000)+' pm',14*d,W-28*d);out('spcap','○ diffraction limit '+(diff*1000).toFixed(0)+' pm')}
- const k=coef(s),fm=v=>Math.abs(v)>=1e-4?(v*1e3).toFixed(2)+' mm':(v*1e6).toFixed(1)+' µm';
+ const k=coef(s),fm=v=>Math.abs(v)<5e-8?'0 µm':Math.abs(v)>=1e-4?(v*1e3).toFixed(2)+' mm':(v*1e6).toFixed(1)+' µm';
  $('rc3').firstChild.nodeValue=fm(k.c3);$('ra2').firstChild.nodeValue=k.a2*1e9<1?'0 nm':k.a2>1e-6?(k.a2*1e6).toFixed(1)+' µm':(k.a2*1e9).toFixed(0)+' nm';$('rsp').firstChild.nodeValue=rms>=1?rms.toFixed(1)+' nm':(rms*1000).toFixed(rms<.01?1:0)+' pm';
  const xs=[],ys=[];for(let i=0;i<=140;i+=5){xs.push(i);ys.push(coef({...s,k1:K0*i/100,k2r:s.k1?s.k2r/s.k1*K0*i/100:K0*i/100*num('rat')/100*Math.cos(3*num('rot')*PI/180),k2i:K0*i/100*num('rat')/100*Math.sin(3*num('rot')*PI/180)}).c3*1e3)}
  plot($('pc'),{x:[0,140],y:[-2,2],xl:'Hexapole current (%)  ·  C₃ in mm',series:[{x:xs,y:ys,c:col('--acc')},{x:[num('cur')],y:[k.c3*1e3],c:PINK,pts:1,r:5}]});

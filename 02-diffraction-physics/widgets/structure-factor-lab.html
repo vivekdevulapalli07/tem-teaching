@@ -246,7 +246,7 @@
 <div class="sf-root">
   <div class="sf-header">
     <h1>Structure Factor Lab</h1>
-    <p>Edit the atoms inside one unit cell of a 2D crystal and watch which diffraction spots survive. The pattern on the right is the exact Fourier transform of the lattice on the left — computed live, not simulated.</p>
+    <p>Edit the atoms inside one unit cell of a 2D crystal and watch which diffraction spots survive. The pattern on the right is the squared magnitude of the Fourier transform of the small lattice on the left, computed live. The atoms are treated as points, so the spots do not weaken with angle as they do for real atoms.</p>
   </div>
 
   <div class="sf-presets" role="group" aria-label="Presets">
@@ -632,10 +632,10 @@
     const pct = (I * 100).toFixed(1);
     let note = '';
     if (Math.abs(hf - hR) < 0.15 && Math.abs(kf - kR) < 0.15) {
-      note = Ipeak < 0.005 ? ' — systematically absent' : ` — peak (h,k)=(${hR},${kR})`;
+      note = Ipeak < 1e-6 ? ' — systematically absent' : ` — peak (h,k)=(${hR},${kR})`;
     }
     tooltip.textContent = `h=${hf.toFixed(2)}, k=${kf.toFixed(2)}  I=${pct}%${note}`;
-    readout.innerHTML = `Nearest reflection <b>(${hR}, ${kR})</b>: relative intensity <b>${(Ipeak * 100).toFixed(1)}%</b>${Ipeak < 0.005 ? ' — <b>forbidden</b> by destructive interference between the two basis atoms.' : '.'}`;
+    readout.innerHTML = `Nearest reflection <b>(${hR}, ${kR})</b>: relative intensity <b>${(Ipeak * 100).toFixed(Ipeak >= 1e-6 && Ipeak < 0.005 ? 3 : 1)}%</b>${Ipeak < 1e-6 ? ' — <b>forbidden</b> by destructive interference between the two basis atoms.' : Ipeak < 0.005 ? ' — weak but <b>not forbidden</b>: the two basis atoms do not cancel completely.' : '.'}`;
   });
   reciCanvas.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
 

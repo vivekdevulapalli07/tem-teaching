@@ -106,7 +106,7 @@
 <div class="es-root">
   <div class="es-header">
     <h1>Ewald Sphere Explorer</h1>
-    <p>The circle is the 2D cross-section of the Ewald sphere: every reciprocal lattice point it touches satisfies the von Laue condition and diffracts. Rotate the crystal or change the electron wavelength and watch reflections sweep on and off the circle.</p>
+    <p>The circle is the 2D cross-section of the Ewald sphere: every reciprocal lattice point it touches satisfies the von Laue condition and diffracts. Rotate the crystal or change the wavelength and watch reflections sweep on and off the circle. The curvature is exaggerated: for 200 kV electrons k is about 160 × 2π/a (a = 0.4 nm), so the sphere is almost flat near the origin, as the 3D widget shows.</p>
   </div>
 
   <div class="es-main">
@@ -139,7 +139,7 @@
         <input type="range" id="speed" min="0.1" max="2" step="0.1" value="0.5">
       </div>
       <div class="es-field">
-        <label class="es-field-label"><span>Crystal perfection (relrod width)</span><span id="valTol"></span></label>
+        <label class="es-field-label"><span>Relrod width (thinner crystal &rarr;)</span><span id="valTol"></span></label>
         <input type="range" id="tol" min="0.05" max="0.5" step="0.01" value="0.22">
       </div>
       <div class="es-field">
@@ -155,8 +155,8 @@
 
   <div class="es-formula">
     A reflection (h, k) diffracts when the momentum transfer lands exactly on a reciprocal lattice point, <b style="color:var(--text-primary)">q = G<sub>hk</sub></b> — the von Laue condition. Off that condition by a small amount, the mismatch is the <b style="color:var(--text-primary)">excitation error</b> from Lecture 5:
-    <span class="eq">s<sub>g</sub> = |G<sub>hk</sub> &minus; C| &minus; k</span>
-    where C is the Ewald circle's centre. A thicker or more perfect crystal narrows the tolerance on s<sub>g</sub> — its reciprocal lattice "spots" sharpen into points; a thin or imperfect one broadens them into the relrods this slider approximates.
+    <span class="eq">s<sub>g</sub> = k &minus; |G<sub>hk</sub> &minus; C|</span>
+    where C is the Ewald circle's centre. s<sub>g</sub> is positive when the point lies inside the sphere, the usual sign in TEM. Here it is measured along the radius and in units of 2&pi;/a; the other widgets use nm<sup>&minus;1</sup> without the 2&pi;. A thicker or more perfect crystal narrows the tolerance on s<sub>g</sub> — its reciprocal lattice "spots" sharpen into points; a thin or imperfect one broadens them into the relrods this slider approximates.
     <div class="es-readout" id="readout">Hover a reciprocal lattice point to read its excitation error.</div>
   </div>
 </div>
@@ -271,11 +271,12 @@
     ctx.fillText('k₀', (Cpx + Opx) / 2 - 4, (Cpy + Opy) / 2 - 6);
 
     // reciprocal lattice points, rotated by theta
-    const range = 7;
+    // enough points to cover the whole view, also when the circle is large
+    const reach = viewHalf * 1.42 / TWO_PI, rangeH = Math.ceil(reach), rangeK = Math.ceil(reach * ratio);
     const points = [];
     const cosT = Math.cos(theta), sinT = Math.sin(theta);
-    for (let hh = -range; hh <= range; hh++) {
-      for (let kk = -range; kk <= range; kk++) {
+    for (let hh = -rangeH; hh <= rangeH; hh++) {
+      for (let kk = -rangeK; kk <= rangeK; kk++) {
         if (hh === 0 && kk === 0) continue;
         let gx = hh * b1[0] + kk * b2[0];
         let gy = hh * b1[1] + kk * b2[1];
@@ -283,7 +284,7 @@
         const ry = gx * sinT + gy * cosT;
         const dx = rx - C[0], dy = ry - C[1];
         const d = Math.sqrt(dx * dx + dy * dy);
-        const s = d - kMag;
+        const s = kMag - d; // positive inside the sphere
         const hit = Math.abs(s) < tol;
         const strength = hit ? 1 - Math.abs(s) / tol : 0;
         points.push({ h: hh, k: kk, x: rx, y: ry, s, hit, strength });
@@ -370,7 +371,7 @@
     tooltip.classList.add('visible');
     const sRel = (nearest.p.s / (2 * Math.PI)).toFixed(2);
     const status = nearest.p.hit ? 'on Bragg condition' : 'off Bragg condition';
-    tooltip.textContent = `(h,k)=(${nearest.p.h},${nearest.p.k})  sₘ=${sRel}×2π/a  ${status}`;
+    tooltip.textContent = `(h,k)=(${nearest.p.h},${nearest.p.k})  s_g=${sRel}×2π/a  ${status}`;
     readout.innerHTML = `Reflection <b>(${nearest.p.h}, ${nearest.p.k})</b>: excitation error <b>s<sub>g</sub> = ${sRel} &times; 2&pi;/a</b> &mdash; <b>${status}</b>.`;
   });
   canvas.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));

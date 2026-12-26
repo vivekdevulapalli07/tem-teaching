@@ -517,7 +517,7 @@
     <p>Rays far from the axis are focused more strongly than paraxial rays, giving a round ω⁴ phase error and a probe with a bright core and a wide halo. Scherzer showed in 1936 that any round, static, space-charge-free electron lens has C₃ &gt; 0, so it cannot be removed by better lens design. It limited TEM resolution for 60 years. Correction needs <b>non-round optics</b>: either a pair of hexapoles (Rose, Haider) or a quadrupole–octupole system (Krivanek). These introduce a negative C₃ while cancelling their own lower-order side effects. With C₃ gone, the aperture can open from ~10 to ~30 mrad. C₅ and the residual A₁, C₂₁ and A₂ then set the new limit.</p>
 
     <h3>Chromatic aberration C<sub>c</sub></h3>
-    <p>The lens focal length depends on electron energy. A beam with energy spread ΔE therefore sees a spread of defoci with standard deviation σ<sub>f</sub> = C<sub>c</sub>·(ΔE/E)·(1+E/E₀)/(1+E/2E₀), where ΔE is converted from FWHM to an rms value and E₀ = 511 keV. These are incoherent: the probe is the intensity-weighted sum of probes at each defocus. That sum is computed here with Gauss–Hermite quadrature. In HRTEM it gives the temporal-coherence envelope E<sub>t</sub>(q) = exp[−½(πλσ<sub>f</sub>q²)²], which sets the <b>information limit</b>. C<sub>c</sub> matters most at low voltage, where ΔE/E is largest. That is why a C<sub>s</sub> corrector alone is not enough at 60 kV, and monochromators and C<sub>c</sub> correctors exist.</p>
+    <p>The lens focal length depends on electron energy. A beam with energy spread ΔE therefore sees a spread of defoci with standard deviation σ<sub>f</sub> = C<sub>c</sub>·(ΔE/E)·(1+E/E₀)/(1+E/2E₀), where ΔE is converted from FWHM to an rms value and E₀ = 511 keV. These are incoherent: the probe is the intensity-weighted sum of probes at each defocus. That sum is computed here over evenly spaced defoci, more of them when the spread is large. In HRTEM it gives the temporal-coherence envelope E<sub>t</sub>(q) = exp[−½(πλσ<sub>f</sub>q²)²], which sets the <b>information limit</b>. C<sub>c</sub> matters most at low voltage, where ΔE/E is largest. That is why a C<sub>s</sub> corrector alone is not enough at 60 kV, and monochromators and C<sub>c</sub> correctors exist.</p>
 
     <h3>The π/4 criterion</h3>
     <p>A wavefront behaves as essentially perfect while its phase error stays within a band of ±π/4 about its mean (the Rayleigh quarter-wave criterion). A constant phase offset changes nothing, so it is the spread of χ that counts, not its value. The dashed ring on the phase map is the largest aperture satisfying this for the current aberrations. Opening the aperture past it adds current but no resolution: the Strehl ratio drops and d₅₀ stops shrinking. The stat tile reports it directly.</p>
@@ -719,11 +719,18 @@
     return gridCache;
   }
 
-  // 7-point Gauss–Hermite nodes/weights for a unit normal distribution
-  const GH = [[0, 0.457142857143],
-    [1.154405394740, 0.240123178605], [-1.154405394740, 0.240123178605],
-    [2.366759410734, 0.030757123968], [-2.366759410734, 0.030757123968],
-    [3.750439717726, 0.000548268859], [-3.750439717726, 0.000548268859]];
+  // Defocus samples [x, weight] for a unit normal distribution, evenly spaced over ±3.5σ.
+  // beta is the phase at the aperture edge for a defocus of one σ. The spacing must resolve it,
+  // otherwise the in-focus sample dominates and the Strehl ratio comes out too high.
+  function focalSamples(beta) {
+    const n = 2 * Math.ceil(3.5 * (beta + 4) / TWO_PI) + 1, out = [];
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const x = -3.5 + 7 * i / (n - 1), w = Math.exp(-x * x / 2);
+      out.push([x, w]); sum += w;
+    }
+    return out.map(([x, w]) => [x, w / sum]);
+  }
 
   const bufRe = new Float64Array(N * N), bufIm = new Float64Array(N * N), chiBuf = new Float64Array(N * N);
 
@@ -747,7 +754,7 @@
     }
 
     const I = new Float64Array(N * N);
-    const samples = (aberrated && p.sigmaF > 0) ? GH : [[0, 1]];
+    const samples = (aberrated && p.sigmaF > 0) ? focalSamples(p.k * 0.5 * p.sigmaF * p.alpha * p.alpha) : [[0, 1]];
     for (const [x, wt] of samples) {
       const dfTerm = p.k * 0.5 * x * p.sigmaF;
       for (let i = 0; i < N * N; i++) {

@@ -89,7 +89,7 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
 <div><h2>Precession</h2><p>Precessing the beam sweeps the Ewald sphere through each relrod. More spots appear and their intensities follow thickness less, so they look more like the kinematical template.</p></div>
 <div class="try"><h2>Try this</h2><ol><li>Match a pattern by hand. Which do you find first, the zone axis or the rotation?</li><li>Search all templates and look at the triangle. How sharp is the maximum? Is there a second one?</li><li>Index the map at 0° and at 0.8° precession and compare the two results.</li><li>Repeat at 100 electrons per pattern. Does precession still help?</li></ol></div>
 </section>
-<footer>CeO₂ (fluorite structure), 200 kV, with approximate scattering factors. Measured intensities follow the two-beam dynamical formula for each reflection, averaged over the precession cone; templates are kinematical. The library has 0.5° spacing, searched coarse to fine. Only one of the two mirror-related triangles is used, so handedness is not tested here. Self-contained HTML, no dependencies.</footer>
+<footer>CeO₂ (fluorite structure), 200 kV, with approximate scattering factors. Measured intensities follow the two-beam dynamical formula for each reflection, averaged over the precession cone; templates are kinematical. The library has 0.5° spacing, searched coarse to fine. Only one of the two mirror-related triangles is used, so handedness is not tested here. In-plane rotations cover 0° to 180° only: spot patterns look almost the same after a half turn, a real ambiguity that the score does not show. Self-contained HTML, no dependencies.</footer>
 
 <script>
 {
@@ -153,6 +153,9 @@ function search(E,pre,all){fine(pre);const c=LB.map(l=>{const[q,p]=bestRot(E,l.B
  for(const k of c.slice(0,14))for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){const l=at.get((k.l.a+u)*1000+k.l.b+v);if(!l)continue;const[q,p]=bestRot(E,l.T,k.p,4,1);if(q>(seen.get(l)||-1))seen.set(l,q);if(q>best.q){best.q=q;best.phi=p;best.z=l.z}}
  let q2=0;for(const[l,q]of seen)if(ang(l.z,best.z)>5)q2=Math.max(q2,q);
  let R=null;if(all){R=LF.map(l=>{const q=bestRot(E,l.T,90,90,3)[0];if(ang(l.z,best.z)>5)q2=Math.max(q2,q);return q})}return{best,R,rel:100*(1-q2/best.q)}}
+// the full search also covers what the coarse first pass can miss: if it finds a better zone axis, take that one
+function searchAll(E,pre){const h=search(E,pre,true);let k=-1,m=h.best.q;h.R.forEach((q,i)=>{if(q>m){m=q;k=i}});if(k<0)return h;
+ const l=LF[k],[,p]=bestRot(E,l.T,90,90,3),[q,phi]=bestRot(E,l.T,p,4,1);h.best={q:Math.max(q,m),phi,z:l.z};let q2=0;h.R.forEach((v,i)=>{if(ang(LF[i].z,l.z)>5)q2=Math.max(q2,v)});h.rel=100*(1-q2/h.best.q);return h}
 const rgb=z=>{const v=[z[2]-z[0],z[0]-z[1],z[1]*1.732],m=Math.max(...v,1e-6);return v.map(q=>255*Math.sqrt(Math.max(0,q)/m))};
 const randZ=()=>{for(;;){const z=dir(rnd()*.4143,rnd()*.366);if(inside(z))return z}};
 let truth,tphi,sel=dir(.2,.08),heat=null,E,raw,key='',seed=4;
@@ -168,7 +171,7 @@ function draw(){const k=[$('pre').value,$('t').value,$('ne').value].join();if(k!
   c.fillStyle='#e8ece9';c.font=`${13*d}px Inter,sans-serif`;c.textAlign='center';let P=triXY(0,0,W,H);c.fillText('[001]',P[0],P[1]+22*d);P=triXY(.4142,0,W,H);c.fillText('[101]',P[0],P[1]+22*d);P=triXY(.366,.366,W,H);c.fillText('[111]',P[0],P[1]-12*d);
   P=triXY(...ste(sel),W,H);c.strokeStyle='#ff4f8b';c.lineWidth=3*d;c.beginPath();c.arc(...P,8*d,0,7);c.stroke();out('tcap',heat?'Score of every zone axis · bright is high':'Zone axis of the template · drag')}
  out('pcap',`Template near [${sel.map(v=>(v/sel[2]).toFixed(2)).slice(0,2).join(' ')} 1]`)}
-$('new').onclick=fresh;$('go').onclick=()=>{heat=search(E,num('pre'),true);sel=heat.best.z;let m=-1,mp=0;for(let p=heat.best.phi-3;p<=heat.best.phi+3;p+=.5){const q=score(E,tmpl(sel),p*PI/180);if(q>m){m=q;mp=(p+180)%180}}$('phi').value=mp;out('msg',`Searched ${LF.length} zone axes and all in-plane rotations. `+(heat.rel<12?'Low reliability: a different zone axis scores almost as well. Add precession and search again.':'Clear winner.'));req()};
+$('new').onclick=fresh;$('go').onclick=()=>{heat=searchAll(E,num('pre'));sel=heat.best.z;let m=-1,mp=0;for(let p=heat.best.phi-3;p<=heat.best.phi+3;p+=.5){const q=score(E,tmpl(sel),p*PI/180);if(q>m){m=q;mp=(p+180)%180}}$('phi').value=mp;out('msg',`Searched ${LF.length} zone axes and all in-plane rotations. `+(heat.rel<12?'Low reliability: a different zone axis scores almost as well. Add precession and search again.':'Clear winner.'));req()};
 const pickT=(X,Y)=>{sel=clampZ(dir(X,Y));req()};
 drag($('tri'),(fx,fy)=>{const W=$('tri').width,H=$('tri').height;pickT((fx*W-W*.1)/(W*.8)*.4143,(H*.86-fy*H)/(W*.8)*.4143)});
 $('tri').addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!m)return;e.preventDefault();const s=ste(sel);pickT(s[0]+m[0]*.006,s[1]+m[1]*.006)});

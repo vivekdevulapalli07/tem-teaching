@@ -75,7 +75,7 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
  </div>
  <div class="ctl" style="grid-column:auto;grid-template-columns:repeat(3,minmax(0,1fr))">
   <div class="pad"><span class="lab">A₁ stigmator</span><canvas id="pA1" class="pick" tabindex="0" role="application" aria-label="Two-fold astigmatism corrector, arrow keys move it"></canvas><output id="oA1" class="hint"></output></div>
-  <div class="pad"><span class="lab">B₂ coma (beam tilt)</span><canvas id="pB2" class="pick" tabindex="0" role="application" aria-label="Coma corrector, arrow keys move it"></canvas><output id="oB2" class="hint"></output></div>
+  <div class="pad"><span class="lab">B₂ coma (alignment coils)</span><canvas id="pB2" class="pick" tabindex="0" role="application" aria-label="Coma corrector, arrow keys move it"></canvas><output id="oB2" class="hint"></output></div>
   <div class="pad"><span class="lab">A₂ three-fold</span><canvas id="pA2" class="pick" tabindex="0" role="application" aria-label="Three-fold corrector, arrow keys move it"></canvas><output id="oA2" class="hint"></output></div>
   <div class="row full"><label for="C3">C₃ hexapole strength <output id="C3o"></output></label><input type="range" id="C3" min="-1500" max="1500" step="1" value="0"></div>
  </div>
@@ -88,11 +88,11 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
 </main>
 <section class="notes">
 <div><h2>One tile</h2><p>A tile shows only the defocus and two-fold astigmatism that the beam sees at its tilt. Round rings mean no astigmatism, ellipses or crosses mean some. Coma and three-fold astigmatism are invisible in the central tile alone.</p></div>
-<div><h2>All tiles</h2><p>Tilt turns higher orders into C₁ and A₁. Coma makes opposite tiles differ in defocus. Three-fold astigmatism gives opposite tiles crossed astigmatism. C₃ changes all outer tiles the same way, in proportion to tilt squared.</p></div>
-<div><h2>Why bigger tilts</h2><p>The induced C₁ and A₁ from C₃ grow with τ², and from A₂ and B₂ with τ. A larger outer tilt measures them more precisely, until the rings crowd together and cannot be fitted.</p></div>
+<div><h2>All tiles</h2><p>Tilt turns higher orders into C₁ and A₁. Coma makes opposite tiles differ in defocus. Three-fold astigmatism gives opposite tiles crossed astigmatism. C₃ gives all tiles at the same tilt the same defocus, in proportion to tilt squared, and an astigmatism whose axis turns with the tilt direction.</p></div>
+<div><h2>Why bigger tilts</h2><p>The induced C₁ and A₁ from C₃ grow with τ², and from A₂ and B₂ with τ. A larger outer tilt measures them more precisely, until the rings crowd together and cannot be fitted. The measurement here does not include that limit: its noise is the same at every tilt.</p></div>
 <div class="try"><h2>Try this</h2><ol><li>Load Only coma. Find the axis along which opposite tiles differ most, then move the B₂ knob along one direction at a time until they match.</li><li>Load Only A₂ and look at the central tile. Would a perfectly stigmated image have warned you?</li><li>Load Everything and correct by hand in the order A₁, B₂, A₂, C₃. Then check your answer with Measure tableau.</li><li>Measure at 8 mrad and at 30 mrad outer tilt. Which coefficient improves most, and why?</li></ol></div>
 </section>
-<footer>300 kV. Aberrations follow the Haider/Uhlemann notation, with C₁(τ) = C₁ + 4Re(B₂τ) + 2C₃|τ|² and A₁(τ) = A₁ + 2B̄₂τ + 2A₂τ̄ + C₃τ². Tiles show sin² of the even part of the aberration function to 8 mrad, with a damping envelope. Terms above C₃ are left out. Self-contained HTML, no dependencies.</footer>
+<footer>300 kV. Aberrations follow the Haider/Uhlemann notation, with C₁(τ) = C₁ + 4Re(B₂τ) + 2C₃|τ|² and A₁(τ) = A₁ + 2B̄₂τ + 2A₂τ̄ + C₃τ². Tiles show sin² of the defocus and two-fold phase to 8 mrad, with a damping envelope. Where the rings are finer than the pixels, the tile fades to an even grey. Terms above C₃ are left out. Self-contained HTML, no dependencies.</footer>
 
 <script>
 {
@@ -141,9 +141,11 @@ const net=()=>({A1:[mis.A1[0]+kn.A1[0],mis.A1[1]+kn.A1[1]],B2:[(mis.B2[0]+kn.B2[
 function eff(n,x,y){const[bx,by]=n.B2,[ax,ay]=n.A2;return[num('df')+4*(bx*x-by*y)+2*n.C3*(x*x+y*y),
  n.A1[0]+2*(bx*x+by*y)+2*(ax*x+ay*y)+n.C3*(x*x-y*y), n.A1[1]+2*(bx*y-by*x)+2*(ay*x-ax*y)+2*n.C3*x*y]}
 const tiles=()=>{const t=num('tilt')*1e-3,a=[[0,0,0,0]];for(let i=0;i<6;i++){const p=i*PI/3;a.push([t/2*Math.cos(p),t/2*Math.sin(p),.215*Math.cos(p),.215*Math.sin(p)])}for(let i=0;i<12;i++){const p=i*PI/6;a.push([t*Math.cos(p),t*Math.sin(p),.415*Math.cos(p),.415*Math.sin(p)])}return a};
-const N=96,tc=document.createElement('canvas');tc.width=tc.height=N;const tx=tc.getContext('2d');
+const N=144,tc=document.createElement('canvas');tc.width=tc.height=N;const tx=tc.getContext('2d');
+// contrast left when the phase changes by g rad per pixel; rings finer than two pixels would alias into false rings
+const vis=g=>Math.max(0,Math.min(1,(1.5-g)/.7));
 function tile(c,a1,a2){const id=tx.createImageData(N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=(i+.5)/N*2-1,v=1-(j+.5)/N*2,r2=u*u+v*v,p=4*(j*N+i);if(r2>1)continue;
-  const x=u*T,y=v*T,W=.5*c*(x*x+y*y)+.5*(a1*(x*x-y*y)+a2*2*x*y),s=Math.sin(2*PI/LAM*W),g=30+225*s*s*Math.exp(-1.6*r2)*(r2<.004?0:1);id.data[p]=id.data[p+1]=id.data[p+2]=g;id.data[p+3]=255}
+  const x=u*T,y=v*T,W=.5*c*(x*x+y*y)+.5*(a1*(x*x-y*y)+a2*2*x*y),s=.5-.5*Math.cos(4*PI/LAM*W)*vis(2*PI/LAM*Math.hypot((c+a1)*x+a2*y,(c-a1)*y+a2*x)*2*T/N),g=30+225*s*Math.exp(-1.6*r2)*(r2<.004?0:1);id.data[p]=id.data[p+1]=id.data[p+2]=g;id.data[p+3]=255}
  tx.putImageData(id,0,0);return tc}
 function chi(n,x,y){const r2=x*x+y*y,x2=x*x-y*y,y2=2*x*y,x3=x2*x-y2*y,y3=x2*y+y2*x;return 2*PI/LAM*(.5*(n.A1[0]*x2+n.A1[1]*y2)+(n.B2[0]*x-n.B2[1]*y)*r2+(n.A2[0]*x3+n.A2[1]*y3)/3+n.C3*r2*r2/4)}
 function flat(n){for(let t=.5;t<=60;t+=.25)for(let i=0;i<48;i++){const p=i*PI/24;if(Math.abs(chi(n,t*1e-3*Math.cos(p),t*1e-3*Math.sin(p)))>PI/4)return t}return 60}
