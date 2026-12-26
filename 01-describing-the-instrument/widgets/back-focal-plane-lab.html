@@ -65,21 +65,22 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
 <div class="g3 full">
  <div class="scr"><canvas id="ob" class="sq" aria-label="Specimen"></canvas><div class="cap">Specimen</div><div class="cap2">12.8 nm across</div></div>
  <div class="scr"><canvas id="bf" class="sq pick" tabindex="0" role="application" aria-label="Back focal plane; drag to move the aperture"></canvas><div class="cap">Back focal plane · drag the aperture</div><div class="cap2" id="bc"></div></div>
- <div class="scr"><canvas id="im" class="sq" aria-label="Image"></canvas><div class="cap">Image</div><div class="cap2" id="ic"></div></div>
+ <div class="scr"><canvas id="im" class="sq" aria-label="Image"></canvas><div class="cap" id="imh">Image</div><div class="cap2" id="ic"></div></div>
 </div>
 <div class="ctl">
  <div class="row"><span class="lab">Specimen</span><div class="seg" id="sp"></div><label class="chk"><input type="checkbox" id="ph"> Phase object (changes only the phase)</label></div>
  <div class="row"><span class="lab">Aperture</span><div class="seg"><button id="a0">Out</button><button id="a1">Direct beam only</button><button id="a2">Direct + first spots</button><button id="a3">One spot only</button></div><label for="r">Radius <output id="ro"></output></label><input type="range" id="r" min="0.5" max="25" step="0.1" value="25"><label class="chk"><input type="checkbox" id="st"> Block the direct beam</label></div>
- <div class="row"><label for="df">Defocus <output id="dfo"></output></label><input type="range" id="df" min="-150" max="150" step="1" value="0"><dl class="read" id="read"></dl></div>
+ <div class="row"><label class="chk"><input type="checkbox" id="ft"> Show the Fourier transform of the image</label><label for="df">Defocus <output id="dfo"></output></label><input type="range" id="df" min="-150" max="150" step="1" value="0"><dl class="read" id="read"></dl></div>
 </div>
 </main>
 <section class="notes">
 <div><h2>Position and direction</h2><p>Each point of the back focal plane collects all electrons that left the specimen in one direction, whatever point they came from. A lattice sends electrons in a few sharp directions, so it gives spots. A spot at distance k from the centre stands for a spacing d = 1/k.</p></div>
 <div><h2>Interference makes the lattice</h2><p>An image of the lattice needs at least two beams. With one beam through the aperture the image shows where that beam is strong, but no lattice. That is the difference between diffraction contrast and lattice imaging.</p></div>
-<div><h2>Phase objects</h2><p>A thin specimen mostly changes the phase of the wave, and a perfect lens in focus shows nothing of it. Defocus, or an aperture that cuts off part of the scattering, turns phase into contrast. This is why microscopists work slightly out of focus.</p></div>
-<div class="try"><h2>Try this</h2><ol><li>With Two grains, find an aperture position that shows only the left grain bright. Is the lattice visible in it?</li><li>Reduce the aperture radius around the direct beam until the lattice disappears. Compare the radius with λ/d.</li><li>Choose Dislocation and put a small aperture on one spot. Where does the intensity change?</li><li>Choose Amorphous film, tick Phase object and focus. Now defocus. What appears, and does its grain size depend on defocus?</li></ol></div>
+<div><h2>Phase objects</h2><p>A thin specimen mostly changes the phase of the wave, and a perfect lens in focus shows nothing of it. Defocus turns phase into contrast. In an amorphous film this gives a speckle. The speckle is not a set of grains or single atoms: its look depends on the specimen and on the defocus.</p></div>
+<div><h2>What this shows of a dislocation</h2><p>Here the dislocation line runs along the beam. Each column of atoms is shifted sideways as a whole, so it diffracts as strongly as before. A one-spot image is therefore uniform, except for a dark dot at the core as wide as the aperture allows. The familiar dark lines of dislocations need a line lying across the foil, where the planes bend along the beam. That is diffraction contrast. The HCP dislocation widget in chapter 02 shows which lines are then visible.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>With Two grains, find an aperture position that shows only the left grain bright. Is the lattice visible in it?</li><li>Reduce the aperture radius around the direct beam until the lattice disappears. Compare the radius with λ/d.</li><li>Choose Edge dislocation with Direct + first spots. Count the vertical lattice planes above and below the centre. Where does the extra half plane end? Then press One spot only and see what remains.</li><li>Choose Amorphous film and tick Phase object. At zero defocus the image is blank. Set the defocus to −60 nm: a fine speckle appears. Now show the Fourier transform of the image and go to −120 nm. What happens to the rings, and which spacings are missing from the image?</li></ol></div>
 </section>
-<footer>200 kV, 256 × 256 pixels, a plane incident wave and a perfect lens except for defocus. Scattering is single and two-dimensional: no specimen thickness, no Ewald sphere. Those come in chapter 02, and lens aberrations in chapter 03. The back focal plane is shown on a logarithmic scale. Self-contained HTML, no dependencies.</footer>
+<footer>200 kV, a plane incident wave on a round area slightly larger than the view, and a perfect lens except for defocus. Scattering is single and two-dimensional: no specimen thickness, no Ewald sphere, no bending of planes along the beam. The dislocation has the displacement field of isotropic elasticity (ν = 0.3). The amorphous film is random, with the scattering factor of carbon. Those come in chapter 02, and lens aberrations in chapter 03. The back focal plane is shown on a logarithmic scale. Self-contained HTML, no dependencies.</footer>
 
 <script>
 {
@@ -117,33 +118,42 @@ function paint(cv,w,h,rgb,smooth=true){const d=fit(cv);tmpC.width=w;tmpC.height=
  for(let i=0;i<w*h;i++){const c=rgb(i),p=4*i;if(typeof c==='number')id.data[p]=id.data[p+1]=id.data[p+2]=c;else{id.data[p]=c[0];id.data[p+1]=c[1];id.data[p+2]=c[2]}id.data[p+3]=255}
  t.putImageData(id,0,0);const x=cv.getContext('2d');x.imageSmoothingEnabled=smooth;x.drawImage(tmpC,0,0,cv.width,cv.height);return[x,d]}
 const range=(a,lo=0,hi=1)=>{const s=Float64Array.from(a).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*(s.length-1)))];const l=q(lo),h=q(hi);return[l,h>l?h:l+1e-12]};
-const n=256,L=12.8,dk=1/L,LAM=lam(200),fft=makeFFT(n),fq=i=>(i<n/2?i:i-n)*dk,GM=26e-3/LAM; // nm, 1/nm
-const SP=['Lattice','Two grains','Dislocation','Amorphous film','Particle'];let sp=1,ap=[0,0],F,key='',D=.32;
-SP.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{sp=i;req()};$('sp').append(b)});
-let ob;function make(){rnd=mulberry(3);ob=new Float64Array(n*n);const lat=(x,y,t,u=0)=>{const c=Math.cos(t),s=Math.sin(t),a=(x*c+y*s)/D+u,b=(-x*s+y*c)/D;return .25*(Math.cos(2*PI*a)+Math.cos(2*PI*b))+.12*Math.cos(2*PI*a)*Math.cos(2*PI*b)};
- // lattice angles snapped to the sampling grid, so that perfect crystals stay periodic in the field
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i-n/2)/n*L,y=(n/2-j)/n*L,t1=Math.atan2(8,39),sc=D/(L/Math.hypot(8,39));let v;
-  if(sp===0)v=lat(x*sc,y*sc,t1);else if(sp===1){const b=x+.8*Math.sin(y*.7);v=b<0?lat(x,y,.2):lat(x,y,.2+PI/5);if(Math.abs(b)<.12)v*=.3}
-  else if(sp===2)v=lat(x,y,0,Math.atan2(y+.02,x+.02)/(2*PI));
+const n=512,L=25.6,V0=n/4,NV=n/2,dk=1/L,LAM=lam(200),fft=makeFFT(n),fq=i=>(i<n/2?i:i-n)*dk,GM=25e-3/LAM; // nm, 1/nm. The wave is computed on 25.6 nm and the central 12.8 nm are shown
+const SP=['Lattice','Two grains','Edge dislocation','Amorphous film','Particle'];let sp=1,one=false,ap=[0,0],F,key='',D=.32;
+SP.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{sp=i;if(one)ap=g1();req()};$('sp').append(b)});
+// round illuminated area with a soft edge outside the field of view, so that the border adds no fringes or streaks
+const lit=new Float64Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const r=Math.hypot(i-n/2,j-n/2)/n*L;lit[j*n+i]=r<9.2?1:r>12.6?0:Math.cos((r-9.2)/3.4*PI/2)**2}
+// edge dislocation seen along its line, b = (D,0): displacement field of isotropic elasticity
+const NU=.3,CORE=.02;function edge(x,y){const r2=x*x+y*y+CORE,k=1/(4*(1-NU));return[D/(2*PI)*(Math.atan2(y,x)+2*k*x*y/r2),-D/(2*PI)*((1-2*NU)*k*Math.log(r2)+k*(x*x-y*y)/r2)]}
+let ob;function make(){rnd=mulberry(3);ob=new Float64Array(n*n);const lat=(x,y,t)=>{const c=Math.cos(t),s=Math.sin(t),a=(x*c+y*s)/D,b=(-x*s+y*c)/D;return .25*(Math.cos(2*PI*a)+Math.cos(2*PI*b))+.12*Math.cos(2*PI*a)*Math.cos(2*PI*b)};
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i-n/2)/n*L,y=(n/2-j)/n*L;let v;
+  if(sp===0)v=lat(x,y,.2);else if(sp===1){const b=x+.8*Math.sin(y*.7);v=b<0?lat(x,y,.2):lat(x,y,.2+PI/5);if(Math.abs(b)<.12)v*=.3}
+  else if(sp===2){const u=edge(x+.01,y+.01);v=lat(x-u[0],y-u[1],0)}
   else if(sp===3)v=0;else{const r=Math.hypot(x,y),q=Math.max(Math.abs(x),Math.abs(y),(Math.abs(x)+Math.abs(y))*.78);v=q<2.9?.55*(1-r/8)+lat(x,y,.35)*.7:0}
   ob[j*n+i]=v}
- if(sp===3||sp===4){const a=new Float64Array(n*n),b=new Float64Array(n*n);for(let i=0;i<n*n;i++)a[i]=randn();fft(a,b,false);for(let i=0;i<n*n;i++){const k=Math.hypot(fq(i%n),fq(i/n|0)),w=Math.exp(-k*k*.02)*(1+1.2*Math.exp(-(((k-4)/1)**2)));a[i]*=w;b[i]*=w}fft(a,b,true);let s=0;for(const v of a)s+=v*v;s=(sp===3?.4:.18)/Math.sqrt(s/n/n);for(let i=0;i<n*n;i++)ob[i]+=a[i]*s}}
-function wave(){const re=new Float64Array(n*n),im=new Float64Array(n*n),p=$('ph').checked;for(let i=0;i<n*n;i++){if(p){re[i]=Math.cos(.3*ob[i]);im[i]=Math.sin(.3*ob[i])}else re[i]=Math.max(0,1-.45*(ob[i]+.45))}fft(re,im,false);F=[re,im]}
+ if(sp===3||sp===4){const a=new Float64Array(n*n),b=new Float64Array(n*n);for(let i=0;i<n*n;i++)a[i]=randn();fft(a,b,false);for(let i=0;i<n*n;i++){const k=Math.hypot(fq(i%n),fq(i/n|0)),w=1/(1+(k/4.4)**2);a[i]*=w;b[i]*=w}fft(a,b,true);let s=0;for(const v of a)s+=v*v;s=(sp===3?.4:.18)/Math.sqrt(s/n/n);for(let i=0;i<n*n;i++)ob[i]+=a[i]*s}}
+function wave(){const re=new Float64Array(n*n),im=new Float64Array(n*n),p=$('ph').checked;for(let i=0;i<n*n;i++){if(p){re[i]=lit[i]*Math.cos(.3*ob[i]);im[i]=lit[i]*Math.sin(.3*ob[i])}else re[i]=lit[i]*Math.max(0,1-.45*(ob[i]+.45))}fft(re,im,false);F=[re,im]}
+const view=a=>{const o=new Float64Array(NV*NV);for(let j=0;j<NV;j++)for(let i=0;i<NV;i++)o[j*NV+i]=a[(j+V0)*n+i+V0];return o};
 function draw(){const k=sp+'|'+$('ph').checked;if(k!==key){make();wave();key=k}[...$('sp').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===sp));
  const r=num('r')*1e-3/LAM,df=num('df'),all=num('r')>=25&&!ap[0]&&!ap[1];out('ro',all?'out':num('r').toFixed(1)+' mrad');out('dfo',(df>0?'+':'')+df+' nm');
- const[l,h]=range(ob,.002,.998);paint($('ob'),n,n,i=>Math.max(0,Math.min(255,$('ph').checked?40+190*(ob[i]-l)/(h-l):255-215*(ob[i]-l)/(h-l))));
+ const O=view(ob),[l,h]=range(O,.002,.998);paint($('ob'),NV,NV,i=>Math.max(0,Math.min(255,$('ph').checked?40+190*(O[i]-l)/(h-l):255-215*(O[i]-l)/(h-l))));
  const re=new Float64Array(n*n),im=new Float64Array(n*n),st=$('st').checked;let p=0,t=0;for(let i=0;i<n*n;i++){const kx=fq(i%n),ky=-fq(i/n|0),I=F[0][i]**2+F[1][i]**2;t+=I;if(!all&&Math.hypot(kx-ap[0],ky-ap[1])>r)continue;const q=Math.hypot(kx,ky);if(st&&q<.35)continue;p+=I;const c=-PI*LAM*df*q*q,C=Math.cos(c),S=Math.sin(c);re[i]=F[0][i]*C-F[1][i]*S;im[i]=F[0][i]*S+F[1][i]*C}
  // back focal plane, cropped to 26 mrad, log scale
- const m=2*Math.floor(GM/dk),mx=(F[0][0]**2+F[1][0]**2)*.02,[x,d]=paint($('bf'),m,m,i=>{const u=((i%m)-m/2+n)%n,v=((i/m|0)-m/2+n)%n,I=F[0][v*n+u]**2+F[1][v*n+u]**2;return 255*Math.min(1,Math.max(0,1+Math.log10(I/mx+1e-12)/4.2))}),W=$('bf').width,q=W/m/dk;
+ const h2=Math.floor(GM/dk/2),m=2*h2,mx=(F[0][0]**2+F[1][0]**2)*.02,[x,d]=paint($('bf'),m,m,i=>{let I=0;for(let b=0;b<2;b++)for(let a=0;a<2;a++){const u=(2*(i%m-h2)+a+n)%n,v=(2*((i/m|0)-h2)+b+n)%n;I=Math.max(I,F[0][v*n+u]**2+F[1][v*n+u]**2)}return 255*Math.min(1,Math.max(0,1+Math.log10(I/mx+1e-12)/4.2))}),W=$('bf').width,q=W/m/dk/2;
  const X=W/2+ap[0]*q+W/m/2,Y=W/2-ap[1]*q+W/m/2;if(!all){x.fillStyle='rgba(217,130,43,.4)';x.beginPath();x.rect(0,0,W,W);x.moveTo(X+r*q,Y);x.arc(X,Y,r*q,0,2*PI,true);x.fill('evenodd');x.strokeStyle='#ffb14a';x.lineWidth=2*d;x.beginPath();x.arc(X,Y,r*q,0,7);x.stroke()}
  if(st){x.fillStyle='#d9822b';x.beginPath();x.arc(W/2+W/m/2,W/2+W/m/2,.35*q,0,7);x.fill()}
- fft(re,im,true);const J=new Float64Array(n*n);let mean=0;for(let i=0;i<n*n;i++){J[i]=re[i]**2+im[i]**2;mean+=J[i]/n/n}let[a,b]=range(J,.002,.998);if((b-a)<.03*mean){const c=(a+b)/2;a=c-.05*mean;b=c+.05*mean}if(!mean){a=0;b=1}const v=J.reduce((s,q)=>s+(q-mean)**2,0)/n/n;
- paint($('im'),n,n,i=>Math.max(0,Math.min(255,255*(J[i]-a)/(b-a))));const ct=mean?Math.sqrt(v)/mean*100:0;out('ic',`contrast ${ct<1?ct.toFixed(1):ct.toFixed(0)} %`);const off=Math.hypot(...ap);out('bc',off>.2&&!all?`aperture at d = ${(1/off).toFixed(3)} nm`:'26 mrad half width');
- rows('read',[['Type of image',all?'all beams':off>r?'dark field':'bright field'],['Finest spacing passed',all?'no limit':(1/(r+off)).toFixed(2)+' nm'],['Electrons through',(100*p/t).toFixed(p/t<.01?2:0)+' %'],['Angle of a 0.32 nm spacing',(LAM/D*1e3).toFixed(1)+' mrad']])}
-const g1=()=>sp===0?[8*dk*-0+39*dk,8*dk]:sp===1?[Math.cos(.2)/D,Math.sin(.2)/D]:sp===4?[Math.cos(.35)/D,Math.sin(.35)/D]:[1/D,0];
-const set=(a,r)=>{ap=a;$('r').value=r;req()};$('a0').onclick=()=>{$('st').checked=false;set([0,0],25)};$('a1').onclick=()=>set([0,0],3);$('a2').onclick=()=>set([0,0],10);$('a3').onclick=()=>set(g1(),2);
-drag($('bf'),(x,y)=>{ap=[(2*x-1)*GM,(1-2*y)*GM];if(Math.hypot(...ap)<.2)ap=[0,0];if(num('r')>=20)$('r').value=2.5;req()});
-$('bf').addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!m)return;e.preventDefault();if(num('r')>=20)$('r').value=2.5;ap=[ap[0]+m[0]*dk,ap[1]+m[1]*dk];req()});
+ fft(re,im,true);const A=new Float64Array(n*n);for(let i=0;i<n*n;i++)A[i]=re[i]**2+im[i]**2;const J=view(A);let mean=0,v=0;for(const q of J)mean+=q/J.length;for(const q of J)v+=(q-mean)**2/J.length;const ct=mean?Math.sqrt(v)/mean*100:0;
+ if($('ft').checked){ // power spectrum of the image, log scale
+  const a=new Float64Array(n*n),b=new Float64Array(n*n);for(let i=0;i<n*n;i++)a[i]=A[i]-mean*lit[i]**2;fft(a,b,false);const M=2*Math.floor(6/dk),P=new Float64Array(M*M);for(let j=0;j<M;j++)for(let i=0;i<M;i++){const o=((j-M/2+n)%n)*n+(i-M/2+n)%n;P[j*M+i]=Math.log10(a[o]**2+b[o]**2+1e-9*(mean*n)**2+1e-12)}
+  const[lo,hi]=range(P,.03,.9995);paint($('im'),M,M,i=>Math.max(0,Math.min(255,255*(P[i]-lo)/Math.max(hi-lo,2))));out('imh','Fourier transform of the image');out('ic','6 nm⁻¹ half width')}
+ else{let[a,b]=range(J,.002,.998);if(Math.hypot(...ap)>r&&!all)a=0; // dark field: black means no electrons
+  if((b-a)<.03*mean){const c=(a+b)/2;a=c-.05*mean;b=c+.05*mean}if(!mean){a=0;b=1}paint($('im'),NV,NV,i=>Math.max(0,Math.min(255,255*(J[i]-a)/(b-a))));out('imh','Image');out('ic',`contrast ${ct<1?ct.toFixed(1):ct.toFixed(0)} %`)}
+ const off=Math.hypot(...ap);out('bc',off>.2&&!all?`aperture at d = ${(1/off).toFixed(3)} nm`:'25 mrad half width');
+ rows('read',[['Type of image',all?'all beams':off>r?'dark field':'bright field'],off<=r?['Finest spacing passed',all?'no limit':(1/(r+off)).toFixed(2)+' nm']:['Resolution, 0.61 λ/α',(.61/r).toFixed(1)+' nm'],['Electrons through',(100*p/t).toFixed(p/t<.01?2:0)+' %'],['Angle of a 0.32 nm spacing',(LAM/D*1e3).toFixed(1)+' mrad']])}
+const g1=()=>sp<2?[Math.cos(.2)/D,Math.sin(.2)/D]:sp===4?[Math.cos(.35)/D,Math.sin(.35)/D]:[1/D,0];
+const set=(a,r,o=false)=>{ap=a;one=o;$('r').value=r;req()};$('a0').onclick=()=>{$('st').checked=false;set([0,0],25)};$('a1').onclick=()=>set([0,0],3);$('a2').onclick=()=>set([0,0],10);$('a3').onclick=()=>set(g1(),2,true);
+drag($('bf'),(x,y)=>{one=false;ap=[(2*x-1)*GM,(1-2*y)*GM];if(Math.hypot(...ap)<.2)ap=[0,0];if(num('r')>=20)$('r').value=2.5;req()});
+$('bf').addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!m)return;e.preventDefault();one=false;if(num('r')>=20)$('r').value=2.5;ap=[ap[0]+m[0]*dk,ap[1]+m[1]*dk];req()});
 document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));watch('ob','im');req();
 }
 </script>

@@ -17,7 +17,7 @@ All widgets are self-contained HTML. Open them directly in a browser, with no se
 
 - [Illumination Lab](widgets/illumination-lab.html): choose a source, a current and a convergence angle, and see the probe, what limits its size, and a scanned image with counting noise
 - [Column Ray Lab](widgets/column-ray-lab.html): trace rays through the objective and intermediate lenses, insert the two apertures, and switch between image and diffraction pattern
-- [Back Focal Plane Lab](widgets/back-focal-plane-lab.html): choose which beams form the image of a lattice, two grains, a dislocation or an amorphous film, with defocus and phase objects
+- [Back Focal Plane Lab](widgets/back-focal-plane-lab.html): choose which beams form the image of a lattice, two grains, an edge dislocation seen end-on or an amorphous film, with defocus, phase objects and Thon rings
 - [Scattering Lab](widgets/scattering-lab.html): follow electrons through a foil and see what reaches the bright-field and HAADF detectors
 
 ## Notebooks

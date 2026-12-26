@@ -119,7 +119,7 @@ $$
 
 $\Phi$ is the Fourier transform of $\phi$, and $C_1$ is the defocus (negative for underfocus). The function $\sin\chi$ is the **contrast transfer function**. Where it is zero, that spacing is missing from the image. Where it changes sign, contrast is reversed. The rings in the Fourier transform of an image of amorphous carbon show it directly. They are called Thon rings, and microscopists use them to measure defocus and astigmatism.
 
-With $C_3=0$ and $C_1=-60$ nm at 200 kV, the first zero is at $g=1/\sqrt{\lambda|C_1|}=2.6$ nm$^{-1}$, or $d=0.39$ nm. In the widget, choose *Amorphous film* and *Phase object* and set this defocus. Before you interpret any high-resolution image, ask which spacings the transfer function has removed or reversed.
+With $C_3=0$ and $C_1=-60$ nm at 200 kV, the first zero is at $g=1/\sqrt{\lambda|C_1|}=2.6$ nm$^{-1}$, or $d=0.39$ nm. In the widget, choose *Amorphous film* and *Phase object* and set this defocus. A fine speckle appears. It is phase contrast from a film without any grains, and a bright speckle is not an atom. Then tick *Show the Fourier transform of the image* and find the dark ring at this spacing. Before you interpret any high-resolution image, ask which spacings the transfer function has removed or reversed.
 
 ---
 
