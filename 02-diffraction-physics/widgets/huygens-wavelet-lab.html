@@ -125,7 +125,7 @@
 <div class="hw-root">
   <div class="hw-header">
     <h1>Huygens Wavelet Lab</h1>
-    <p>Click anywhere to place a point source. Each one radiates the Green's function's spherical wavelet — the exact "response to a point push" from Lecture 2 — and every pattern you see here is nothing but those wavelets added together.</p>
+    <p>Click anywhere to place a point source. Each one radiates the Green's function's wavelet, circular here because the picture is two-dimensional — the exact "response to a point push" from Lecture 2 — and every pattern you see here is nothing but those wavelets added together.</p>
   </div>
 
   <div class="hw-presets" role="group" aria-label="Presets">
@@ -176,6 +176,7 @@
     <span class="eq">u(x, t) &prop; &Sigma;<sub>j</sub> (1/&radic;r<sub>j</sub>)&middot;cos(k&middot;r<sub>j</sub> &minus; &omega;t + &phi;<sub>j</sub>)</span>
     Switch to the interference pattern to see the time-averaged intensity instead — the fixed bright/dark fringes a detector would actually record:
     <span class="eq">I(x) &prop; |&Sigma;<sub>j</sub> (1/&radic;r<sub>j</sub>)&middot;e<sup>i(k&middot;r<sub>j</sub> + &phi;<sub>j</sub>)</sup>|&sup2;</span>
+    The line of sources sends a wave backwards as well as forwards. A real advancing wavefront does not: Kirchhoff's obliquity factor, left out here, removes the backward wave.
   </div>
 </div>
 
@@ -220,7 +221,7 @@
       sources = [{ x: cx - 40, y: cy, phase: 0 }, { x: cx + 40, y: cy, phase: Math.PI }];
     } else if (key === 'wavefront') {
       sources = [];
-      const n = 15, spacing = 12;
+      const n = 23, spacing = 8; // closer than the shortest wavelength (10.5 px), so no diffraction orders
       for (let i = 0; i < n; i++) {
         sources.push({ x: cx - 90, y: cy - (n - 1) * spacing / 2 + i * spacing, phase: 0 });
       }
@@ -246,7 +247,7 @@
     }
     if (hitIndex >= 0) {
       sources.splice(hitIndex, 1);
-    } else if (sources.length < 10) {
+    } else if (sources.length < 40) {
       sources.push({ x, y, phase: 0 });
     }
     markCustom();

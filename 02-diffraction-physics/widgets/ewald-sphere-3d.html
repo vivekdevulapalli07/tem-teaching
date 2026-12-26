@@ -64,9 +64,9 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
  </div>
  <div class="row"><label for="al">Tilt α (about x) <output id="alo"></output></label><input type="range" id="al" min="-8" max="8" step="0.02" value="1.2"></div>
  <div class="row"><label for="be">Tilt β (about y) <output id="beo"></output></label><input type="range" id="be" min="-8" max="8" step="0.02" value="0.4"></div>
- <div class="row"><label for="fov">Field of view <output id="fovo"></output></label><input type="range" id="fov" min="0.6" max="6" step="0.05" value="2"></div>
+ <div class="row"><label for="fov">Field of view <output id="fovo"></output></label><input type="range" id="fov" min="0.6" max="7" step="0.05" value="2"></div>
  <div class="two">
-  <label class="chk"><input type="checkbox" id="laue" checked>Laue circle</label>
+  <label class="chk"><input type="checkbox" id="laue" checked>Laue circle and first HOLZ ring</label>
   <label class="chk"><input type="checkbox" id="lab" checked>Index labels</label>
  </div>
  <div class="btns">
@@ -81,9 +81,9 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
 <section class="notes" style="padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto">
 <div><h2>Why so many spots at once</h2><p>At 200 kV the sphere radius is about 40 Å⁻¹ while low-order g vectors are under 1 Å⁻¹, so the sphere is almost flat. A thin foil also stretches each lattice point into a relrod of length about 2/t, so many spots are excited together. Thicken the foil and the pattern thins out.</p></div>
 <div><h2>Excitation error s</h2><p>s is the distance from a reciprocal lattice point to the sphere along the beam. Spot intensity here follows the kinematical shape factor sin²(πts)/(πts)², with a schematic fall-off in atomic scattering at high g.</p></div>
-<div><h2>Laue circle and HOLZ</h2><p>Tilting moves the Laue circle (where the sphere cuts the zero-order layer) away from the centre, and the strong spots follow it. Widen the field of view to see higher-order Laue zone rings at radius √(2KH), where H is the spacing of reciprocal-lattice layers along the zone axis. In Å⁻¹ the ring grows with voltage; as a scattering angle, √(2H/K), it shrinks.</p></div>
+<div><h2>Laue circle and HOLZ</h2><p>Tilting moves the Laue circle (where the sphere cuts the zero-order layer) away from the centre, and the strong spots follow it. Press Show HOLZ, or widen the field of view with a thin foil, to see the first higher-order Laue zone (HOLZ) ring at radius √(2KH), where H is the spacing of reciprocal-lattice layers along the zone axis. In Å⁻¹ the ring grows with voltage; as a scattering angle, √(2H/K), it shrinks.</p></div>
 </section>
-<footer>Kinematical model with ideal cubic lattices and relative intensities only. Real zone-axis patterns are strongly dynamical, so spots there look brighter than shown, and kinematically forbidden spots such as Si 002 can appear by double diffraction. Tilts are applied as a double-tilt holder: β rotates with α. Self-contained HTML, no dependencies.</footer>
+<footer>HOLZ spots are drawn without the fall-off in scattering at high g, so they look far brighter than calculated. Kinematical model with ideal cubic lattices and relative intensities only. Real zone-axis patterns are strongly dynamical, so spots there look brighter than shown, and kinematically forbidden spots such as Si 002 can appear by double diffraction. Tilts are applied as a double-tilt holder: β rotates with α. Self-contained HTML, no dependencies.</footer>
 
 <script>
 {
@@ -110,9 +110,13 @@ function build(m,fov){
  for(let h=-N;h<=N;h++)for(let k=-N;k<=N;k++)for(let l=-N;l<=N;l++){
   if(!h&&!k&&!l)continue;const w=weight(h,k,l,t);if(!w)continue;
   const g=Math.hypot(h,k,l)/a;if(g>gm)continue;
-  const f=Math.exp(-0.15*g*g);G.push({h,k,l,c:[h/a,k/a,l/a],g,w:w*f*f});
+  const f=Math.exp(-0.15*g*g);G.push({h,k,l,c:[h/a,k/a,l/a],g,w0:w,w:w*f*f});
  }
 }
+// distance H between reciprocal-lattice layers along the zone axis, for the lattice type (not for forbidden reflections)
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+function layerH(z,m){const B=MAT[m].t==='bcc'?[[1,1,0],[1,0,1],[0,1,1]]:[[-1,1,1],[1,-1,1],[1,1,-1]];return B.map(b=>dot(b,z)).reduce(gcd,0)/(MAT[m].a*Math.hypot(...z))}
+const ringR=(z,m,K)=>{const H=layerH(z,m);return Math.sqrt(2*K*H-H*H)};
 const pat=$('pat'),side=$('side'),px=pat.getContext('2d'),sx=side.getContext('2d');
 let spots=[],S={};
 function state(){
@@ -128,8 +132,8 @@ function compute(){
  for(const p of G){
   const c=p.c,X=dot(M[0],c),Y=dot(M[1],c),Z=dot(M[2],c);
   const s=-(2*K*Z+p.g*p.g)/(2*K);
-  const I=p.w*sinc2(Math.PI*tA*s);
-  spots.push({p,X,Y,Z,s,I});
+  const I=p.w*sinc2(Math.PI*tA*s),holz=dot([p.h,p.k,p.l],S.z)!==0;
+  spots.push({p,X,Y,Z,s,I,holz,D:holz&&Math.abs(s)<1/tA?.1*p.w0*sinc2(Math.PI*tA*s):I}); // D: brightness on screen; without the fall-off at high g where the sphere cuts the relrod of a HOLZ point
  }
  return{L,K,M,Rtl};
 }
@@ -143,11 +147,13 @@ function draw(){
  if(S.laue){
   const m=[Rtl[0][2],Rtl[1][2],Rtl[2][2]],c=[0,0,-K],cm=dot(c,m),cen=c.map((v,i)=>v-cm*m[i]),r=Math.sqrt(Math.max(0,K*K-cm*cm));
   if(r*sc<W*20){px.strokeStyle='rgba(138,165,255,.8)';px.setLineDash([6*d,6*d]);px.lineWidth=1.5*d;px.beginPath();px.arc(cx+cen[0]*sc,cy-cen[1]*sc,r*sc,0,7);px.stroke();px.setLineDash([])}
+  // first HOLZ ring: the sphere cuts the layer one step H towards the source
+  const q=cm+layerH(S.z,S.m),ch=c.map((v,i)=>v-q*m[i]),rh=Math.sqrt(Math.max(0,K*K-q*q));px.strokeStyle='rgba(255,177,74,.75)';px.setLineDash([2*d,5*d]);px.lineWidth=1.5*d;px.beginPath();px.arc(cx+ch[0]*sc,cy-ch[1]*sc,rh*sc,0,7);px.stroke();px.setLineDash([]);
  }
  const vis=[];
  for(const q of spots){
-  if(q.I<3e-4)continue;const x=cx+q.X*sc,y=cy-q.Y*sc;if(x<-10||y<-10||x>W+10||y>H+10)continue;
-  const b=Math.max(0,Math.min(1,1+Math.log10(q.I)/3.5)),r=(1.2+7.5*b)*d;
+  if(q.D<3e-4)continue;const x=cx+q.X*sc,y=cy-q.Y*sc;if(x<-10||y<-10||x>W+10||y>H+10)continue;
+  const b=Math.max(0,Math.min(1,1+Math.log10(q.D)/3.5)),r=(1.2+7.5*b)*d;
   px.fillStyle=`rgba(220,244,110,${.2+.8*b})`;px.beginPath();px.arc(x,y,r,0,7);px.fill();vis.push({q,x,y,r});
  }
  px.fillStyle='#fffbe6';px.beginPath();px.arc(cx,cy,11*d,0,7);px.fill();
@@ -185,7 +191,7 @@ function draw(){
  const beam=[M[2][0],M[2][1],M[2][2]],mx=Math.max(...beam.map(Math.abs));
  const strong=spots.filter(q=>q.p.g<S.fov).sort((a,b)=>b.I-a.I)[0];
  const nS=spots.filter(q=>q.I>.02&&q.p.g<S.fov).length;
- const rows=[['Wavelength',(L*100).toFixed(3)+' pm'],['Sphere radius K',K.toFixed(1)+' Å⁻¹'],['Beam direction',`[${beam.map(v=>(v/mx).toFixed(3)).join(' ')}]`],['Off zone axis',(tilt*180/Math.PI).toFixed(2)+'°'],['Strongest g',strong?`${hkl(strong.p)}, s = ${(strong.s*10).toFixed(4)} nm⁻¹`:'–'],['Bright spots in view',String(nS)]];
+ const rows=[['Wavelength',(L*100).toFixed(3)+' pm'],['Sphere radius K',K.toFixed(1)+' Å⁻¹'],['First HOLZ ring',ringR(S.z,S.m,K).toFixed(2)+' Å⁻¹'],['Beam direction',`[${beam.map(v=>(v/mx).toFixed(3)).join(' ')}]`],['Off zone axis',(tilt*180/Math.PI).toFixed(2)+'°'],['Strongest g',strong?`${hkl(strong.p)}, s = ${(strong.s*10).toFixed(4)} nm⁻¹`:'–'],['Bright spots in view',String(nS)]];
  $('read').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
  $('to').textContent=S.t+' nm';$('alo').textContent=S.al.toFixed(2)+'°';$('beo').textContent=S.be.toFixed(2)+'°';$('fovo').textContent='±'+S.fov.toFixed(2)+' Å⁻¹';
 }
@@ -193,7 +199,7 @@ let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',req));
 $('b0').addEventListener('click',()=>{$('al').value=0;$('be').value=0;req()});
 $('b1').addEventListener('click',()=>{$('al').value=4;$('be').value=0.6;req()});
-$('b2').addEventListener('click',()=>{$('al').value=0;$('be').value=0;$('fov').value=Math.min(6,Math.max(2.5,Math.sqrt(2*(1/lam(+$('kv').value))/MAT[$('mat').value].a)*1.25)).toFixed(2);$('t').value=80;req()});
+$('b2').addEventListener('click',()=>{$('al').value=0;$('be').value=0;$('fov').value=Math.min(7,ringR($('zone').value.split(',').map(Number),$('mat').value,1/lam(+$('kv').value))*1.12).toFixed(2);$('t').value=5;req()});
 pat.addEventListener('pointermove',e=>{
  const r=pat.getBoundingClientRect(),d=pat.width/r.width,x=(e.clientX-r.left)*d,y=(e.clientY-r.top)*d;
  let best=null,bd=1e9;for(const v of pat._vis||[]){const dd=Math.hypot(v.x-x,v.y-y);if(dd<bd){bd=dd;best=v}}

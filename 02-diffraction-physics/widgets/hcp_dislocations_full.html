@@ -17,7 +17,7 @@
   #app{display:flex;flex-direction:column;height:100%}
   #view{position:relative;flex:1 1 auto;min-height:0;touch-action:none}
   #view canvas{display:block}
-  #hud{position:absolute;left:12px;top:10px;pointer-events:none;line-height:1.35}
+  #hud{position:absolute;left:12px;top:10px;max-width:min(560px,75%);pointer-events:none;line-height:1.35}
   #hud .title{font-size:14.5px;font-weight:600;letter-spacing:.2px}
   #hud .sub{font-size:12px;color:var(--muted)}
   #gtag{position:absolute;right:14px;bottom:12px;pointer-events:none;font-size:14px;
@@ -92,7 +92,7 @@
     <div class="row">
       <div class="seg" id="seg-view">
         <button data-v="lab" class="on">3D lab view</button>
-        <button data-v="tem">TEM image</button>
+        <button data-v="tem">Visibility in the TEM</button>
       </div>
     </div>
     <div id="temrows">
@@ -155,9 +155,9 @@ const wCore=0.9*a;
 const VAR={
   a3:{phi:0,           bLab:"\u2153[112"+OV+"0]", pLab:"(1"+OV+"100)", bMag:a,
       gdotb:{g0002:0, g1100:0,  g1010:1,  g1120:2}},
-  a2:{phi:2*Math.PI/3, bLab:"\u2153[12"+OV+"10]", pLab:"(101"+OV+"0)", bMag:a,
+  a2:{phi:4*Math.PI/3, bLab:"\u2153[12"+OV+"10]", pLab:"(101"+OV+"0)", bMag:a,
       gdotb:{g0002:0, g1100:-1, g1010:0,  g1120:-1}},
-  a1:{phi:4*Math.PI/3, bLab:"\u2153[2"+OV+"110]", pLab:"(011"+OV+"0)", bMag:a,
+  a1:{phi:2*Math.PI/3, bLab:"\u2153[2"+OV+"110]", pLab:"(011"+OV+"0)", bMag:a,
       gdotb:{g0002:0, g1100:1,  g1010:-1, g1120:-1}},
   c: {phi:0,           bLab:"[0001]",             pLab:"(1"+OV+"100)", bMag:c,
       gdotb:{g0002:2, g1100:0,  g1010:0,  g1120:0}}
@@ -165,7 +165,7 @@ const VAR={
 const GV={
   g0002:{label:"0002",       dir:V3(0,0,1)},
   g1100:{label:"1"+OV+"100", dir:V3(0,1,0)},
-  g1010:{label:"101"+OV+"0", dir:V3(Math.sqrt(3)/2,0.5,0)},
+  g1010:{label:"101"+OV+"0", dir:V3(Math.sqrt(3)/2,-0.5,0)},
   g1120:{label:"112"+OV+"0", dir:V3(1,0,0)}
 };
 const BEAM={
@@ -229,6 +229,8 @@ function sweepRange(m){
 function contrast(){
   const m=modeDef();
   const gb=VAR[variant].gdotb[gSel];
+  /* line along the beam: g.R does not change along a column, so g.b says nothing */
+  if(Math.abs(m.lineDir.dot(BEAM[beam].dir))>0.99) return {level:0.22, kind:"endon", gb:gb};
   if(Math.abs(gb)>0) return {level:Math.abs(gb)===2?1.0:0.8, kind:"strong", gb:gb};
   const bxu=m.bDir.clone().cross(m.lineDir);
   const res=Math.abs(GV[gSel].dir.dot(bxu));
@@ -376,11 +378,12 @@ const CAP={
  "basal-screw":'<b>Screw, basal</b> · line ∥ <span class="bv">b</span>, moves sideways; helical ramp around the core.',
  "prism-edge":'<b>Edge, prism</b> · line runs along <b>c</b> for every ⟨a⟩ variant — down [0001] all prism edges project to dots.',
  "prism-screw":'<b>Screw, prism</b> · line ∥ <span class="bv">b</span>, advancing along c. Down [0001] the whole prism plane projects onto one ⟨a⟩ trace line: any dislocation on it looks perfectly straight.',
- "c-edge":'<b>Edge, ⟨c⟩</b> · <span class="bv">b</span> = [0001], line ∥ ⟨a⟩ in the prism plane, climbing/gliding along c. Pure ⟨c⟩ glide is rarely activated — c-axis strain is usually carried by ⟨c+a⟩ on pyramidal planes; ⟨c⟩ dislocations are often grown-in or from loop condensation.',
- "c-screw":'<b>Screw, ⟨c⟩</b> · line ∥ <span class="bv">b</span> ∥ [0001] — the stealth defect: end-on (a dot) down [0001] AND g·b = 0 for every in-plane g. Only an l ≠ 0 reflection (0002) reveals it.'
+ "c-edge":'<b>Edge, ⟨c⟩</b> · <span class="bv">b</span> = [0001], line ∥ ⟨a⟩ in the prism plane, gliding along c. Pure ⟨c⟩ glide is rarely activated — c-axis strain is usually carried by ⟨c+a⟩ on pyramidal planes; ⟨c⟩ dislocations are often grown-in or from loop condensation.',
+ "c-screw":'<b>Screw, ⟨c⟩</b> · line ∥ <span class="bv">b</span> ∥ [0001] — the stealth defect: end-on (a dot) down [0001] AND g·b = 0 for every in-plane g. In an infinite crystal only an l ≠ 0 reflection (0002) reveals it. In a real foil, relaxation at the surfaces twists the lattice around an end-on screw and gives weak contrast.'
 };
 const TEMCAP={
- strong:'Diffracting planes are bent by this dislocation\u2019s strain field → dark contrast.',
+ endon:'The line runs along the beam, so g·R is the same all the way down each column and the g·b rule does not apply. At most a dot at the core is seen. Tilt the foil to see a line.',
+ strong:'Diffracting planes are bent by this dislocation\u2019s strain field → contrast.',
  residual:'g·b = 0, but this is an edge: g·(b×u) ≠ 0 → faint residual contrast survives.',
  invisible:'g·b = 0 and g·(b×u) = 0 — planes unbent, dislocation present but invisible.'
 };
@@ -392,12 +395,14 @@ function refreshText(){
     "b = "+vr.bLab+"  ·  "+planeName+"  ·  "+ch+
     (viewMode==="tem"?"  ·  B = "+BEAM[beam].name:"");
   document.getElementById("hud-sub").textContent=
-    viewMode==="tem"?"BF, orthographic projection along the beam":"drag to rotate · pinch or scroll to zoom";
+    viewMode==="tem"?"Schematic of the g·b rule, not a simulated image. A real two-beam image shows no atoms, and its line is several nm wide and beside the core. Isotropic elasticity assumed.":"drag to rotate · pinch or scroll to zoom";
   const capEl=document.getElementById("caption");
   if(viewMode==="lab"){capEl.innerHTML=CAP[modeId()];return;}
   const con=contrast(), g=GV[gSel];
   let verdict;
-  if(con.kind==="strong")
+  if(con.kind==="endon")
+    verdict='g·b = '+con.gb+' → <span class="res">end-on: no line contrast</span>';
+  else if(con.kind==="strong")
     verdict='g·b = '+con.gb+' → <span class="yes">visible'+(Math.abs(con.gb)===2?' (strong)':'')+'</span>';
   else if(con.kind==="residual")
     verdict='g·b = 0, g·(b×u) ≠ 0 → <span class="res">faint residual</span>';
@@ -456,6 +461,8 @@ segWire("seg-view", v=>{
   document.getElementById("temrows").style.display=tem?"flex":"none";
   document.getElementById("legend").style.display=tem?"none":"block";
   document.getElementById("gtag").style.display=tem?"block":"none";
+  document.getElementById("hud-title").style.color=tem?"#222":"";
+  document.getElementById("hud-sub").style.color=tem?"#444":"";
   scene.background=new THREE.Color(tem?0xdededa:0x10141f);
   planeMesh.visible=!tem; bArrow.visible=!tem; gArrow.visible=false;
   if(tem){refreshGButtons();placeOrtho();updateGArrow();}
@@ -518,6 +525,7 @@ function resize(){
   placeOrtho();
 }
 window.addEventListener("resize",resize);
+new ResizeObserver(resize).observe(view); /* the panel grows in the TEM view and must not be covered */
 
 function loop(){
   requestAnimationFrame(loop);
