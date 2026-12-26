@@ -64,9 +64,9 @@ $$
 d_s = \frac{2}{\pi\alpha}\sqrt{\frac{I}{B}} .
 $$
 
-Two more contributions come from the lens: diffraction, $d_d = 0.61\lambda/\alpha$, and spherical aberration, $d_a = \tfrac14 C_3\alpha^3$, measured at the best focus. As a planning estimate, add the three in quadrature. The first two become smaller with a larger angle and the last one becomes larger, so there is a best angle.
+Three more contributions come from the lens: diffraction, $d_d = 0.61\lambda/\alpha$, spherical aberration, $d_a = \tfrac14 C_3\alpha^3$, measured at the best focus, and chromatic aberration, $d_c = 0.34\,C_c\,\alpha\,\Delta E/E$. (For fast electrons, $d_c$ also carries a relativistic factor, 1.16 at 200 kV.) As a planning estimate, add the four in quadrature. The first two become smaller with a larger angle and the last two become larger, so there is a best angle.
 
-For 200 kV and $C_3 = 1.2$ mm, the smallest probes are:
+For 200 kV and $C_3 = C_c = 1.2$ mm, the smallest probes are:
 
 | Source | Probe at 50 pA | Probe at 1 nA | Limited at 50 pA by |
 |---|---|---|---|
@@ -75,9 +75,11 @@ For 200 kV and $C_3 = 1.2$ mm, the smallest probes are:
 | Schottky | 0.30 nm | 0.69 nm | diffraction, with the source image close behind |
 | Cold field emission | 0.27 nm | 0.55 nm | diffraction |
 
-Atomic-resolution imaging uses tens of picoamperes, and X-ray mapping prefers hundreds. The table shows why both became routine on the same microscope only with field emission. With $C_3$ reduced to 1 µm by a corrector, the Schottky source reaches 0.05 nm at 50 pA, at an angle near 47 mrad. The larger angle helps twice, because $d_s$ also falls as $1/\alpha$.
+Atomic-resolution imaging uses tens of picoamperes, and X-ray mapping prefers hundreds. The table shows why both became routine on the same microscope only with field emission. In the table, chromatic aberration is the smallest term in every case at 50 pA except tungsten, where diffraction is slightly smaller.
 
-**Interactive.** The [Illumination Lab](../widgets/illumination-lab.html) shows the three contributions, the probe, and a scanned image with the correct counting noise. Reproduce one row of the table, then increase the current.
+A corrector changes the balance. With $C_3$ reduced to 1 µm, the Schottky source reaches 0.08 nm at 50 pA, at an angle near 34 mrad. The larger angle helps twice, because $d_s$ also falls as $1/\alpha$. Chromatic aberration is now the largest term, so a smaller energy spread pays off: the cold field emission source reaches 0.06 nm.
+
+**Interactive.** The [Illumination Lab](../widgets/illumination-lab.html) shows the four contributions, the probe, and a scanned image with the correct counting noise. Reproduce one row of the table, then increase the current.
 
 ---
 

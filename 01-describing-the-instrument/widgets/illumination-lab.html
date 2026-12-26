@@ -76,11 +76,11 @@ footer{padding-block:0 32px;color:var(--mut);font-size:13px}
 </main>
 <section class="notes">
 <div><h2>Brightness is conserved</h2><p>Current = brightness × area × solid angle. Condenser lenses can trade area against angle, but they cannot squeeze the same current into a smaller product of the two. A better source is the only way to get more current into the same probe.</p></div>
-<div><h2>Three contributions</h2><p>The image of the source and the diffraction limit both shrink as 1/α. Spherical aberration grows as α³. The smallest probe is where these curves cross, and a corrector moves that crossing to a larger angle.</p></div>
+<div><h2>Four contributions</h2><p>The image of the source and the diffraction limit both shrink as 1/α. Spherical aberration grows as α³. The smallest probe is where these curves cross, and a corrector moves that crossing to a larger angle. There, chromatic aberration matters: it grows as α and with the energy spread of the source.</p></div>
 <div><h2>Coherence</h2><p>If the source image is small compared with the diffraction limit, the wave across the aperture acts as one coherent wave. Phase contrast, holography and ptychography need this. Many analytical measurements do not.</p></div>
-<div class="try"><h2>Try this</h2><ol><li>Keep 50 pA and compare the four sources at their best angle. Which contribution limits each one?</li><li>With the Schottky source, raise the current from 10 pA to 1 nA. How does the best probe size grow?</li><li>Make C₃ as small as possible. How do the best angle and the image change?</li><li>Set the current for an EDX map (several hundred pA), then for a high-resolution image. What do you give up in each case?</li></ol></div>
+<div class="try"><h2>Try this</h2><ol><li>Keep 50 pA and compare the four sources at their best angle. Which contribution limits each one?</li><li>With the Schottky source, raise the current from 10 pA to 1 nA. How does the best probe size grow?</li><li>Make C₃ as small as possible. How does the best angle change, and what limits the probe now? The image rescales with the probe, so read its scale.</li><li>Set the current for an EDX map (several hundred pA), then for a high-resolution image. What do you give up in each case?</li></ol></div>
 </section>
-<footer>Source brightness values are the textbook values of Williams and Carter (Table 5.1) at 100 kV, scaled with the relativistic voltage, and vary between instruments. The contributions are 0.61λ/α, (2/πα)√(I/B) and 0.25 C₃α³, added in quadrature; the probe is drawn as a Gaussian of that width. This is a planning estimate. For the true wave-optical probe use the Aberration Explorer in chapter 03. Chromatic aberration is left out. Self-contained HTML, no dependencies.</footer>
+<footer>Source brightness values are the textbook values of Williams and Carter (Table 5.1) at 100 kV, scaled with the relativistic voltage, and vary between instruments. The contributions are 0.61λ/α, (2/πα)√(I/B), 0.25 C₃α³ and 0.34 C<sub>c</sub>α ΔE/E (relativistically corrected, C<sub>c</sub> = 1.2 mm), added in quadrature. The probe is a Gaussian of that width, drawn as the square root of its intensity. This is a planning estimate. For the true wave-optical probe use the Aberration Explorer in chapter 03. C₅ is left out, and it matters above about 30 mrad. Self-contained HTML, no dependencies.</footer>
 
 <script>
 {
@@ -127,19 +127,19 @@ function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d')
  if(o.over)o.over(c,X,Y,d);c.restore();
  let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
  return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
-const SRC=[['Tungsten',1e10,'3 eV'],['LaB₆',5e11,'1.5 eV'],['Schottky FEG',5e12,'0.7 eV'],['Cold FEG',1e13,'0.3 eV']];let src=2; // brightness at 100 kV, A/m²/sr
+const SRC=[['Tungsten',1e10,'3 eV',3],['LaB₆',5e11,'1.5 eV',1.5],['Schottky FEG',5e12,'0.7 eV',.7],['Cold FEG',1e13,'0.3 eV',.3]];let src=2; // brightness at 100 kV, A/m²/sr
 const vr=kv=>kv*(1+kv*.97847e-3),B=()=>SRC[src][1]*vr(num('kv'))/vr(100);
 SRC.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>{src=i;req()};$('src').append(b)});
 const I=()=>10**num('ip')*1e-12,C3=()=>10**num('c3')*1e6; // A, nm
-const parts=a=>{const g=2/(PI*a)*Math.sqrt(I()/B())*1e9,d=.61*lam(num('kv'))/a,s=.25*C3()*a**3;return[g,d,s,Math.hypot(g,d,s)]};
+const parts=a=>{const g=2/(PI*a)*Math.sqrt(I()/B())*1e9,d=.61*lam(num('kv'))/a,s=.25*C3()*a**3,E=num('kv'),c=.34*1.2e6*a*SRC[src][3]/(E*1e3)*(1+E/511)/(1+E/1022);return[g,d,s,Math.hypot(g,d,s,c),c]};
 const len=v=>v>=1e3?(v/1e3).toPrecision(3)+' µm':v>=1?v.toPrecision(3)+' nm':(v*1e3).toFixed(0)+' pm';
 // test object: dark discs in pairs with shrinking separation, 200 nm down to atomic spacing depending on scale
 const N=120,obj=new Float32Array(N*N).fill(1);{const put=(x,y,r)=>{for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=Math.hypot(i-x,j-y);obj[j*N+i]-=.55*Math.max(0,Math.min(1,r+.5-q))}};let y=14;for(const[r,k]of[[6,4],[4,6],[2.6,9],[1.6,13],[1,19]]){for(let n=0;n<k;n++)put(8+n*r*4+r*.4,y,r);for(let n=0;n<k;n++)put(8+n*r*4+r*.4,y+r*4,r);y+=r*4+r*2+8}}
 let view=0;
 function draw(){[...$('src').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===src));const a=10**num('al')*1e-3,p=parts(a),L=lam(num('kv'));
  out('kvo',num('kv')+' kV');const ip=I()*1e12;out('ipo',ip>=1e3?(ip/1e3).toPrecision(2)+' nA':ip.toPrecision(2)*1+' pA');out('alo',(a*1e3).toPrecision(3)*1+' mrad');out('c3o',C3()>=1e5?(C3()/1e6).toFixed(2)+' mm':(C3()/1e3).toPrecision(2)*1+' µm');const dw=10**num('dw');out('dwo',dw.toPrecision(2)*1+' µs');
- const xs=[],Y=[[],[],[],[]];for(let e=0;e<=1.7;e+=.02){const x=10**e;xs.push(x);parts(x*1e-3).forEach((v,i)=>Y[i].push(v))}const lo=Math.min(...Y[3]),y0=10**Math.floor(Math.log10(lo*.5)),y1=y0*1e4;
- geo=plot($('pd'),{x:[1,50],y:[y0,y1],xlog:1,ylog:1,xt:[1,2,5,10,20,50],xl:'α (mrad)  ·  vertical: diameter (nm)',vline:a*1e3,series:[{x:xs,y:Y[0],c:ORANGE,n:'source image'},{x:xs,y:Y[1],c:GREEN,n:'diffraction'},{x:xs,y:Y[2],c:PINK,n:'spherical aberration'},{x:xs,y:Y[3],c:col('--acc'),n:'total'}]});
+ const xs=[],Y=[[],[],[],[],[]];for(let e=0;e<=1.7;e+=.02){const x=10**e;xs.push(x);parts(x*1e-3).forEach((v,i)=>Y[i].push(v))}const lo=Math.min(...Y[3]),y0=10**Math.floor(Math.log10(lo*.5)),y1=y0*1e4;
+ geo=plot($('pd'),{x:[1,50],y:[y0,y1],xlog:1,ylog:1,xt:[1,2,5,10,20,50],xl:'α (mrad)  ·  vertical: diameter (nm)',vline:a*1e3,series:[{x:xs,y:Y[0],c:ORANGE,n:'source image'},{x:xs,y:Y[1],c:GREEN,n:'diffraction'},{x:xs,y:Y[2],c:PINK,n:'spherical aberration'},{x:xs,y:Y[4],c:col('--mut'),n:'chromatic aberration'},{x:xs,y:Y[3],c:col('--acc'),n:'total'}]});
  // the field of view follows the best probe of this setting, in steps of 1-2-5
  const want=lo*22,e=10**Math.floor(Math.log10(want));view=e*(want/e>5?10:want/e>2?5:want/e>1?2:1);const px=view/N,sg=p[3]/2.355/px;
  {const s=p[3]/2.355/(view/2)*N;paint($('pr'),N,N,i=>{const r=Math.hypot(i%N+.5-N/2,(i/N|0)+.5-N/2);return 255*Math.sqrt(Math.exp(-r*r/2/Math.max(.25,s*s)))});out('prc',`${len(view/2)} across`)}
@@ -147,7 +147,7 @@ function draw(){[...$('src').children].forEach((b,i)=>b.setAttribute('aria-press
  let f=obj;if(sg>.15){const R=Math.min(N,Math.ceil(3*sg)),k=[];let t=0;for(let i=-R;i<=R;i++){const v=Math.exp(-i*i/2/sg/sg);k.push(v);t+=v}for(const st of[1,N]){const g=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0;for(let q=-R;q<=R;q++){const u=Math.max(0,Math.min(N-1,(st===1?i:j)+q));s+=k[q+R]*(st===1?f[j*N+u]:f[u*N+i])}g[j*N+i]=s/t}f=g}}
  const ne=I()*dw*1e-6/1.602e-19;rnd=mulberry(4);const g=new Float32Array(N*N);for(let i=0;i<N*N;i++)g[i]=poisson(.2*ne*f[i]);const m=.2*ne,w=Math.max(m*.62,2.5*Math.sqrt(m));paint($('im'),N,N,i=>Math.max(0,Math.min(255,215+190*(g[i]-m)/w)),false);out('imc',`${len(view)} across`);
  $('r1').firstChild.nodeValue=len(p[3]);$('r2').firstChild.nodeValue=ne>=1e4?ne.toExponential(1).replace(/e\+?(\d+)/,(q,n)=>'×10'+'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]):ne.toFixed(ne<10?1:0);const co=p[0]/p[1];$('r3').firstChild.nodeValue=co<.5?'high':co<1.5?'partial':'low';
- const k=p.slice(0,3).indexOf(Math.max(...p.slice(0,3)));rows('read',[['Limited by',['source image (brightness)','diffraction','spherical aberration'][k]],['Source image',len(p[0])],['Diffraction',len(p[1])],['Aberration',len(p[2])],['Energy spread of the source',SRC[src][2]]])}
+ const q4=[p[0],p[1],p[2],p[4]],k=q4.indexOf(Math.max(...q4));rows('read',[['Limited by',['source image (brightness)','diffraction','spherical aberration','chromatic aberration'][k]],['Source image',len(p[0])],['Diffraction',len(p[1])],['Spherical aberration',len(p[2])],['Chromatic aberration',len(p[4])],['Energy spread of the source',SRC[src][2]]])}
 let geo;drag($('pd'),(x,y)=>{const v=geo.inv(x,y)[0];$('al').value=Math.log10(Math.max(1,Math.min(50,v)));req()});
 $('opt').onclick=()=>{let b=0,m=1e99;for(let e=0;e<=1.7;e+=.005){const v=parts(10**e*1e-3)[3];if(v<m){m=v;b=e}}$('al').value=b;req()};
 document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));watch('pr','pd');$('opt').click();

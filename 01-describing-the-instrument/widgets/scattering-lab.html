@@ -125,7 +125,7 @@ const MT=[['Carbon',6,12.011,2.0],['Aluminium',13,26.98,2.70],['Silicon',14,28.0
 MT.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>{m=i;req()};$('mt').append(b)});
 const TMAX=500,ND=60,dep=[];for(let i=0;i<ND;i++)dep.push(5*(TMAX/5)**(i/(ND-1)));
 function phys(){const[,Z,A,rho]=MT[m],E=num('kv'),al=3.4e-3*Z**.67/E,sg=5.21e-21*Z*Z/E/E*4*PI/(al*(1+al))*((E+511)/(E+1022))**2,le=A/(6.022e23*rho*sg)*1e7; // nm
- const f=(1+E/1022)/(1+E/511)**2,em=7.6*Z**.36,li=106*f*E/(em*Math.log(2*20*E/em));return{al,le,li,te:em*1.3/(2*E)*1e-3,E}} // inelastic λ for a 20 mrad collection angle, where the dipole formula saturates; characteristic angle in rad
+ const f=(1+E/1022)/(1+E/511)**2,em=7.6*Z**.36,li=106*f*E/(em*Math.log(2*20*E/em));return{al,le,li,te:em*(E+511)/(E*(E+1022))*1e-3,E}} // inelastic λ for a 20 mrad collection angle, where the dipole formula saturates; characteristic angle in rad
 const NE=4000;let key='',P,ang,st;
 // follow each electron through the thickest foil; note its direction and history at every depth
 function run(){P=phys();rnd=mulberry(12);ang=new Float32Array(NE*ND);st=new Uint8Array(NE*ND);const ltot=1/(1/P.le+1/P.li),pe=ltot/P.le;
