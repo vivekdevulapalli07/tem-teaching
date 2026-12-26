@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Illumination lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1110);--ink:light-dark(#111614,#e8ece9);--mut:light-dark(#56615c,#9aa7a1);--line:light-dark(#dde2df,#27312d);--pan:light-dark(#f2f4f3,#151b19);--acc:light-dark(#1240e0,#8aa5ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer,.notes{padding-inline:max(4vw,16px);max-width:1280px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:600 clamp(30px,4.5vw,46px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:68ch;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-block:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scr{background:#0a0f0d;border-radius:14px;position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.plot{background:var(--pan);border-radius:14px;padding:12px 12px 6px}
+.plot canvas{height:190px}
+.plot h3{margin:0 0 4px;font:600 15px/1.3 Inter,sans-serif}
+.cap{position:absolute;left:14px;top:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.cap2{position:absolute;right:14px;bottom:10px;color:#e6ece8;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}
+.side{display:grid;gap:14px;align-content:start}
+.ctl{background:var(--pan);border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-column:1/-1}
+.row{display:grid;gap:4px;align-content:start}
+.row label{font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:500}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:0}
+.read dt{color:var(--mut)}.read dd{margin:0;font-variant-numeric:tabular-nums}
+.big{display:flex;gap:24px;flex-wrap:wrap}
+.big div{font:600 30px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mut);margin-top:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding-block:8px 36px}
+.notes p{margin:0;color:var(--mut);font-size:15px}
+footer{padding-block:0 32px;color:var(--mut);font-size:13px}
+.sq{aspect-ratio:1}.pick{cursor:crosshair;touch-action:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){.m1{grid-template-columns:minmax(0,1fr)}}
+.scr{align-self:start}.cap,.cap2{background:rgba(10,15,13,.62);padding:2px 8px;border-radius:6px;margin:0 0 0 -4px}.notes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.full{grid-column:1/-1}.lab{font-size:14px;font-weight:500}.hint{font-size:14px;color:var(--mut);margin:0}
+.try{grid-column:1/-1}.try ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}.row label.chk{justify-content:flex-start;font-weight:400}.ctl{align-content:start}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.sq{aspect-ratio:1}#pd{height:300px}.plot #pd{height:300px}
+</style>
+</head>
+<body>
+<header>
+<h1>Illumination lab</h1>
+<p>You want a small probe, a large current and a coherent beam. The brightness of the source sets how much of each you can have at once. Pick a source and an aperture, and see what the specimen gets.</p>
+</header>
+<main>
+<div class="g2">
+ <div class="scr"><canvas id="pr" class="sq" aria-label="Probe intensity"></canvas><div class="cap">Probe</div><div class="cap2" id="prc"></div></div>
+ <div class="scr"><canvas id="im" class="sq" aria-label="Simulated scanned image"></canvas><div class="cap">Scanned image of a test object</div><div class="cap2" id="imc"></div></div>
+</div>
+<div class="plot"><h3>Probe size and what makes it: drag to set the angle</h3><canvas id="pd" class="pick"></canvas></div>
+<div class="ctl">
+ <div class="row"><span class="lab">Source</span><div class="seg" id="src"></div><label for="kv">Voltage <output id="kvo"></output></label><input type="range" id="kv" min="60" max="300" step="20" value="200"></div>
+ <div class="row"><label for="ip">Probe current <output id="ipo"></output></label><input type="range" id="ip" min="-0.5" max="4" step="0.05" value="1.7"><label for="al">Convergence semi-angle α <output id="alo"></output></label><input type="range" id="al" min="0" max="1.7" step="0.01" value="1"><div class="seg"><button id="opt">Best angle for this current</button></div></div>
+ <div class="row"><label for="c3">Spherical aberration C₃ <output id="c3o"></output></label><input type="range" id="c3" min="-3" max="0.4" step="0.01" value="0.08"><label for="dw">Dwell time per pixel <output id="dwo"></output></label><input type="range" id="dw" min="-1" max="2" step="0.05" value="1"></div>
+ <div class="row full"><div class="big"><div id="r1">–<span>Probe size</span></div><div id="r2">–<span>Electrons per pixel</span></div><div id="r3">–<span>Transverse coherence at the aperture</span></div></div><dl class="read" id="read"></dl></div>
+</div>
+</main>
+<section class="notes">
+<div><h2>Brightness is conserved</h2><p>Current = brightness × area × solid angle. Condenser lenses can trade area against angle, but they cannot squeeze the same current into a smaller product of the two. A better source is the only way to get more current into the same probe.</p></div>
+<div><h2>Four contributions</h2><p>The image of the source and the diffraction limit both shrink as 1/α. Spherical aberration grows as α³. The smallest probe is where these curves cross, and a corrector moves that crossing to a larger angle. There, chromatic aberration matters: it grows as α and with the energy spread of the source.</p></div>
+<div><h2>Coherence</h2><p>If the source image is small compared with the diffraction limit, the wave across the aperture acts as one coherent wave. Phase contrast, holography and ptychography need this. Many analytical measurements do not.</p></div>
+<div class="try"><h2>Try this</h2><ol><li>Keep 50 pA and compare the four sources at their best angle. Which contribution limits each one?</li><li>With the Schottky source, raise the current from 10 pA to 1 nA. How does the best probe size grow?</li><li>Make C₃ as small as possible. How does the best angle change, and what limits the probe now? The image rescales with the probe, so read its scale.</li><li>Set the current for an EDX map (several hundred pA), then for a high-resolution image. What do you give up in each case?</li></ol></div>
+</section>
+<footer>Source brightness values are the textbook values of Williams and Carter (Table 5.1) at 100 kV, scaled with the relativistic voltage, and vary between instruments. The contributions are 0.61λ/α, (2/πα)√(I/B), 0.25 C₃α³ and 0.34 C<sub>c</sub>α ΔE/E (relativistically corrected, C<sub>c</sub> = 1.2 mm), added in quadrature. The probe is a Gaussian of that width, drawn as the square root of its intensity. This is a planning estimate. For the true wave-optical probe use the Aberration Explorer in chapter 03. C₅ is left out, and it matters above about 30 mrad. Self-contained HTML, no dependencies.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),num=i=>+$(i).value,PI=Math.PI;
+const PINK='#e0447f',GREEN='#1f9d76',ORANGE='#d9822b';
+const col=v=>{const p=document.createElement('i');p.style.color=`var(${v})`;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
+// size a canvas to its box in device pixels; returns the pixel ratio
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return d}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const out=(i,t)=>{$(i).textContent=t};
+const rows=(i,a)=>{$(i).innerHTML=a.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')};
+// electron wavelength in nm, relativistic
+const lam=kv=>1.226426/Math.sqrt(kv*1e3*(1+kv*1e3*0.97847e-6));
+// drag anywhere on a canvas: cb gets fractions 0..1 of its width and height
+function drag(c,cb,end){let on=false;const f=e=>{const r=c.getBoundingClientRect();cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e)};
+ c.addEventListener('pointerdown',e=>{on=true;c.setPointerCapture(e.pointerId);f(e)});c.addEventListener('pointermove',e=>{if(on)f(e)});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>{if(on&&end)end();on=false})}
+function watch(...ids){const ro=new ResizeObserver(req);ids.forEach(i=>ro.observe($(i)));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',req)}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd=mulberry(7);
+const randn=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*PI*rnd());
+function poisson(m){if(m<=0)return 0;if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*randn()));const L=Math.exp(-m);let k=0,p=rnd();while(p>L){k++;p*=rnd()}return k}
+// draw a w x h field as an image filling the canvas; rgb(v,i) returns [r,g,b] or a grey level 0..255
+const tmpC=document.createElement('canvas');
+function paint(cv,w,h,rgb,smooth=true){const d=fit(cv);tmpC.width=w;tmpC.height=h;const t=tmpC.getContext('2d'),id=t.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const c=rgb(i),p=4*i;if(typeof c==='number')id.data[p]=id.data[p+1]=id.data[p+2]=c;else{id.data[p]=c[0];id.data[p+1]=c[1];id.data[p+2]=c[2]}id.data[p+3]=255}
+ t.putImageData(id,0,0);const x=cv.getContext('2d');x.imageSmoothingEnabled=smooth;x.drawImage(tmpC,0,0,cv.width,cv.height);return[x,d]}
+const range=(a,lo=0,hi=1)=>{const s=Float64Array.from(a).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*(s.length-1)))];const l=q(lo),h=q(hi);return[l,h>l?h:l+1e-12]};
+// line chart. o: {x:[lo,hi],y:[lo,hi],xl,yl,xlog,ylog,xt,yt,series:[{x,y,c,n,pts,dash}],vline}
+function plot(cv,o){const d=fit(cv),W=cv.width,H=cv.height,c=cv.getContext('2d'),L=46*d,B=32*d,T=10*d,R=12*d,ink=col('--ink'),mut=col('--mut');
+ const lx=o.xlog?Math.log10:v=>v,ly=o.ylog?Math.log10:v=>v,x0=lx(o.x[0]),x1=lx(o.x[1]),y0=ly(o.y[0]),y1=ly(o.y[1]);
+ const X=v=>L+(lx(v)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(ly(v)-y0)/(y1-y0))*(H-T-B);
+ c.clearRect(0,0,W,H);c.font=`${12*d}px Inter,sans-serif`;c.lineWidth=d;c.strokeStyle='rgba(128,128,128,.3)';c.fillStyle=mut;
+ const auto=(a,b,lg)=>{if(lg){const r=[];for(let e=Math.ceil(a-1e-9);e<=b+1e-9;e++)r.push(10**e);return r}const s=(b-a)/4,m=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(q=>q*m>=s)*m,r=[];for(let v=Math.ceil(a/k-1e-9)*k;v<=b+1e-9*k;v+=k)r.push(Math.abs(v)<k*1e-6?0:v);return r};
+ const lab=(v,lg)=>lg&&(v>=1e4||v<1e-2)?'10'+String(Math.round(Math.log10(v))).replace(/./g,q=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(q)]):String(+v.toPrecision(3)).replace('-','−');
+ c.textAlign='right';for(const v of o.yt||auto(y0,y1,o.ylog)){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(lab(v,o.ylog),L-6*d,Y(v)+4*d)}
+ c.textAlign='center';for(const v of o.xt||auto(x0,x1,o.xlog)){c.fillText(lab(v,o.xlog),Math.min(X(v),W-R-6*d),H-B+14*d)}
+ c.fillText(o.xl,(L+W-R)/2,H-3*d);
+ c.save();c.beginPath();c.rect(L,T,W-L-R,H-T-B);c.clip();if(o.under)o.under(c,X,Y,d);
+ for(const s of o.series){c.strokeStyle=c.fillStyle=s.c;c.lineWidth=2*d;c.setLineDash(s.dash?[5*d,4*d]:[]);
+  if(s.pts){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),(s.r||3)*d,0,7);c.fill()}}
+  else{c.beginPath();let on=false;for(let i=0;i<s.x.length;i++){const py=Y(s.y[i]);if(!isFinite(py)){on=false;continue}on?c.lineTo(X(s.x[i]),py):c.moveTo(X(s.x[i]),py);on=true}c.stroke()}}
+ c.setLineDash([]);if(o.vline!=null){c.strokeStyle=ink;c.setLineDash([4*d,4*d]);c.lineWidth=d;c.beginPath();c.moveTo(X(o.vline),T);c.lineTo(X(o.vline),H-B);c.stroke();c.setLineDash([])}
+ if(o.over)o.over(c,X,Y,d);c.restore();
+ let k=0;c.textAlign=o.leg==='left'?'left':'right';for(const s of o.series)if(s.n){c.fillStyle=s.c;c.fillText(s.n,o.leg==='left'?L+8*d:W-R-4*d,T+14*d+16*d*k++)}
+ return{X,Y,d,inv:(fx,fy)=>{const px=fx*W,py=fy*H,u=x0+(px-L)/(W-L-R)*(x1-x0),v=y0+(1-(py-T)/(H-T-B))*(y1-y0);return[o.xlog?10**u:u,o.ylog?10**v:v]}}}
+const SRC=[['Tungsten',1e10,'3 eV',3],['LaB₆',5e11,'1.5 eV',1.5],['Schottky FEG',5e12,'0.7 eV',.7],['Cold FEG',1e13,'0.3 eV',.3]];let src=2; // brightness at 100 kV, A/m²/sr
+const vr=kv=>kv*(1+kv*.97847e-3),B=()=>SRC[src][1]*vr(num('kv'))/vr(100);
+SRC.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>{src=i;req()};$('src').append(b)});
+const I=()=>10**num('ip')*1e-12,C3=()=>10**num('c3')*1e6; // A, nm
+const parts=a=>{const g=2/(PI*a)*Math.sqrt(I()/B())*1e9,d=.61*lam(num('kv'))/a,s=.25*C3()*a**3,E=num('kv'),c=.34*1.2e6*a*SRC[src][3]/(E*1e3)*(1+E/511)/(1+E/1022);return[g,d,s,Math.hypot(g,d,s,c),c]};
+const len=v=>v>=1e3?(v/1e3).toPrecision(3)+' µm':v>=1?v.toPrecision(3)+' nm':(v*1e3).toFixed(0)+' pm';
+// test object: dark discs in pairs with shrinking separation, 200 nm down to atomic spacing depending on scale
+const N=120,obj=new Float32Array(N*N).fill(1);{const put=(x,y,r)=>{for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=Math.hypot(i-x,j-y);obj[j*N+i]-=.55*Math.max(0,Math.min(1,r+.5-q))}};let y=14;for(const[r,k]of[[6,4],[4,6],[2.6,9],[1.6,13],[1,19]]){for(let n=0;n<k;n++)put(8+n*r*4+r*.4,y,r);for(let n=0;n<k;n++)put(8+n*r*4+r*.4,y+r*4,r);y+=r*4+r*2+8}}
+let view=0;
+function draw(){[...$('src').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===src));const a=10**num('al')*1e-3,p=parts(a),L=lam(num('kv'));
+ out('kvo',num('kv')+' kV');const ip=I()*1e12;out('ipo',ip>=1e3?(ip/1e3).toPrecision(2)+' nA':ip.toPrecision(2)*1+' pA');out('alo',(a*1e3).toPrecision(3)*1+' mrad');out('c3o',C3()>=1e5?(C3()/1e6).toFixed(2)+' mm':(C3()/1e3).toPrecision(2)*1+' µm');const dw=10**num('dw');out('dwo',dw.toPrecision(2)*1+' µs');
+ const xs=[],Y=[[],[],[],[],[]];for(let e=0;e<=1.7;e+=.02){const x=10**e;xs.push(x);parts(x*1e-3).forEach((v,i)=>Y[i].push(v))}const lo=Math.min(...Y[3]),y0=10**Math.floor(Math.log10(lo*.5)),y1=y0*1e4;
+ geo=plot($('pd'),{x:[1,50],y:[y0,y1],xlog:1,ylog:1,xt:[1,2,5,10,20,50],xl:'α (mrad)  ·  vertical: diameter (nm)',vline:a*1e3,series:[{x:xs,y:Y[0],c:ORANGE,n:'source image'},{x:xs,y:Y[1],c:GREEN,n:'diffraction'},{x:xs,y:Y[2],c:PINK,n:'spherical aberration'},{x:xs,y:Y[4],c:col('--mut'),n:'chromatic aberration'},{x:xs,y:Y[3],c:col('--acc'),n:'total'}]});
+ // the field of view follows the best probe of this setting, in steps of 1-2-5
+ const want=lo*22,e=10**Math.floor(Math.log10(want));view=e*(want/e>5?10:want/e>2?5:want/e>1?2:1);const px=view/N,sg=p[3]/2.355/px;
+ {const s=p[3]/2.355/(view/2)*N;paint($('pr'),N,N,i=>{const r=Math.hypot(i%N+.5-N/2,(i/N|0)+.5-N/2);return 255*Math.sqrt(Math.exp(-r*r/2/Math.max(.25,s*s)))});out('prc',`${len(view/2)} across`)}
+ // separable Gaussian blur, then counting noise with a 20% collection efficiency
+ let f=obj;if(sg>.15){const R=Math.min(N,Math.ceil(3*sg)),k=[];let t=0;for(let i=-R;i<=R;i++){const v=Math.exp(-i*i/2/sg/sg);k.push(v);t+=v}for(const st of[1,N]){const g=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0;for(let q=-R;q<=R;q++){const u=Math.max(0,Math.min(N-1,(st===1?i:j)+q));s+=k[q+R]*(st===1?f[j*N+u]:f[u*N+i])}g[j*N+i]=s/t}f=g}}
+ const ne=I()*dw*1e-6/1.602e-19;rnd=mulberry(4);const g=new Float32Array(N*N);for(let i=0;i<N*N;i++)g[i]=poisson(.2*ne*f[i]);const m=.2*ne,w=Math.max(m*.62,2.5*Math.sqrt(m));paint($('im'),N,N,i=>Math.max(0,Math.min(255,215+190*(g[i]-m)/w)),false);out('imc',`${len(view)} across`);
+ $('r1').firstChild.nodeValue=len(p[3]);$('r2').firstChild.nodeValue=ne>=1e4?ne.toExponential(1).replace(/e\+?(\d+)/,(q,n)=>'×10'+'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]):ne.toFixed(ne<10?1:0);const co=p[0]/p[1];$('r3').firstChild.nodeValue=co<.5?'high':co<1.5?'partial':'low';
+ const q4=[p[0],p[1],p[2],p[4]],k=q4.indexOf(Math.max(...q4));rows('read',[['Limited by',['source image (brightness)','diffraction','spherical aberration','chromatic aberration'][k]],['Source image',len(p[0])],['Diffraction',len(p[1])],['Spherical aberration',len(p[2])],['Chromatic aberration',len(p[4])],['Energy spread of the source',SRC[src][2]]])}
+let geo;drag($('pd'),(x,y)=>{const v=geo.inv(x,y)[0];$('al').value=Math.log10(Math.max(1,Math.min(50,v)));req()});
+$('opt').onclick=()=>{let b=0,m=1e99;for(let e=0;e<=1.7;e+=.005){const v=parts(10**e*1e-3)[3];if(v<m){m=v;b=e}}$('al').value=b;req()};
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',req));watch('pr','pd');$('opt').click();
+}
+</script>
+</body>
+</html>
