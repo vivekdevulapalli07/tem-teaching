@@ -13,7 +13,7 @@ A six-lecture module building electron diffraction and dynamical scattering theo
 
 ## Widgets standalone
 
-All six are self-contained HTML — open directly in a browser, no server needed:
+All six are self-contained HTML — open directly in a browser, no server needed (the HCP dislocation widget also loads the three.js library, so it needs an internet connection):
 
 - [Huygens Wavelet Lab](widgets/huygens-wavelet-lab.html)
 - [Ewald Sphere Explorer](widgets/ewald-sphere-explorer.html)

@@ -19,7 +19,7 @@ By the end of this lecture you should be able to:
 
 A beam electron can meet a nucleus or an electron of the specimen.
 
-**Elastic scattering** is deflection by the nucleus, whose charge is partly screened by the electron cloud. The nucleus is so heavy that almost no energy is transferred. Angles range from a few milliradians to 100 mrad and more.
+**Elastic scattering** is deflection by the nucleus, whose charge is partly screened by the electron cloud. The nucleus is so heavy that almost no energy is transferred at these small angles. (A rare collision that throws the electron almost straight back can transfer tens of eV to a light atom. That is knock-on damage, Section 7.) Angles range from a few milliradians to 100 mrad and more.
 
 **Inelastic scattering** transfers energy, mostly to other electrons. The angles are small, typically below a few milliradians.
 

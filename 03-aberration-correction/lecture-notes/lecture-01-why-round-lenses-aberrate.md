@@ -41,11 +41,11 @@ $$
 Solving with the Green's function of the left-hand side (the method of Chapter 02, Lecture 2, in one dimension) and referring the result back to the object plane gives a displacement
 
 $$
-\delta r_o = C_c\,\alpha\,\frac{\delta V}{V^*}, \qquad
+\delta r_o = -\,C_c\,\alpha\,\frac{\delta V}{V^*}, \qquad
 \boxed{\ C_c = \int_{z_o}^{z_i} \kappa^2(z)\, h^2(z)\, dz \ >\ 0\ }
 $$
 
-The integrand is a product of squares. No choice of $B(z)$ makes it negative, or even zero. You can only make it small, by making the lens strong and short. In practice $C_c$ is about as large as the focal length, 1 to 2 mm.
+The minus sign says that a faster electron is focused less. $C_c$ itself is positive: the integrand is a product of squares. No choice of $B(z)$ makes it negative, or even zero. You can only make it small, by making the lens strong and short. In practice $C_c$ is about as large as the focal length, 1 to 2 mm.
 
 ---
 

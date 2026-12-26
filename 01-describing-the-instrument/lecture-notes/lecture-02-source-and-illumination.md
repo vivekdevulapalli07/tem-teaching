@@ -38,7 +38,7 @@ The exponential dominates, so a low work function matters more than anything els
 
 The numbers are from Williams and Carter, Table 5.1. They are typical values. Other sources quote brightness up to ten times lower, partly because definitions differ, so use the ratios with more confidence than the absolute numbers.
 
-A cold tip gives the narrowest energy spread, because it samples electrons only from near the Fermi level. Adsorbed gas slowly reduces its emission, so it needs the best vacuum and a regular short heating, the *flash*. A monochromator can reduce the spread further, to about 0.1 eV or in special instruments to about 10 meV, by throwing away most of the current.
+A cold tip gives the narrowest energy spread, because it samples electrons only from near the Fermi level. Adsorbed gas slowly reduces its emission, so it needs the best vacuum and a regular short heating, the *flash*. A monochromator can reduce the spread further, to about 0.1 eV or in special instruments to below 10 meV, by throwing away most of the current.
 
 ---
 
@@ -65,6 +65,8 @@ d_s = \frac{2}{\pi\alpha}\sqrt{\frac{I}{B}} .
 $$
 
 Three more contributions come from the lens: diffraction, $d_d = 0.61\lambda/\alpha$, spherical aberration, $d_a = \tfrac14 C_3\alpha^3$, measured at the best focus, and chromatic aberration, $d_c = 0.34\,C_c\,\alpha\,\Delta E/E$. (For fast electrons, $d_c$ also carries a relativistic factor, 1.16 at 200 kV.) As a planning estimate, add the four in quadrature. The first two become smaller with a larger angle and the last two become larger, so there is a best angle.
+
+These four terms do not measure size in the same way. $0.61\lambda/\alpha$ is the *radius* of the first dark ring, and $\tfrac14C_3\alpha^3$ is the *radius* of the disc of least confusion. Both are close to the width at half maximum that a probe really has. The full diameters, $1.22\lambda/\alpha$ and $\tfrac12C_3\alpha^3$, are twice as large, and some textbooks add those instead. Compare probe sizes only when they use the same definition.
 
 For 200 kV and $C_3 = C_c = 1.2$ mm, the smallest probes are:
 

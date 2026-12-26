@@ -195,17 +195,21 @@ function draw(){
  $('read').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
  $('to').textContent=S.t+' nm';$('alo').textContent=S.al.toFixed(2)+'°';$('beo').textContent=S.be.toFixed(2)+'°';$('fovo').textContent='±'+S.fov.toFixed(2)+' Å⁻¹';
 }
-let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();hover()})};
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',req));
 $('b0').addEventListener('click',()=>{$('al').value=0;$('be').value=0;req()});
 $('b1').addEventListener('click',()=>{$('al').value=4;$('be').value=0.6;req()});
 $('b2').addEventListener('click',()=>{$('al').value=0;$('be').value=0;$('fov').value=Math.min(7,ringR($('zone').value.split(',').map(Number),$('mat').value,1/lam(+$('kv').value))*1.12).toFixed(2);$('t').value=5;req()});
-pat.addEventListener('pointermove',e=>{
- const r=pat.getBoundingClientRect(),d=pat.width/r.width,x=(e.clientX-r.left)*d,y=(e.clientY-r.top)*d;
+// the caption describes the spot under the pointer, also after a slider or a zone change
+let ptr=null;
+function hover(){
+ if(!ptr)return;
+ const r=pat.getBoundingClientRect(),d=pat.width/r.width,x=ptr[0]*r.width*d,y=ptr[1]*r.height*d;
  let best=null,bd=1e9;for(const v of pat._vis||[]){const dd=Math.hypot(v.x-x,v.y-y);if(dd<bd){bd=dd;best=v}}
  if(best&&bd<14*d){const q=best.q;$('hov').textContent=`g = ${hkl(q.p)} · |g| ${q.p.g.toFixed(3)} Å⁻¹ · d ${(1/q.p.g).toFixed(3)} Å · s ${(q.s*10).toFixed(4)} nm⁻¹`}
  else $('hov').textContent='Hover a spot for its indices';
-});
+}
+pat.addEventListener('pointermove',e=>{const r=pat.getBoundingClientRect();ptr=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];hover()});
 const ro=new ResizeObserver(req);ro.observe(pat);ro.observe(side);
 req();
 }

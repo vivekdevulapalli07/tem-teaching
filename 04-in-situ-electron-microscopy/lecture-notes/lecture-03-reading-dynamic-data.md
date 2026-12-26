@@ -93,7 +93,7 @@ $$
 
 a weighted average of nucleation and growth. In situ you can do better, because $G$ can be measured from single grains and $I$ by counting. Plot each separately and you obtain $Q_G$ and $Q_N$ themselves.
 
-Four temperatures over a range of 40 K give an uncertainty of about 10% in $Q$ even with perfect data, and an error in temperature calibration enters in full. Before you trust a value, compare it with one for bulk material.
+Four temperatures over a range of 40 K, with a few tens of grains in each run, leave an uncertainty of 5 to 10% in $Q$ even with perfect segmentation, because nucleation is random. A constant temperature offset $\delta T$ changes $Q$ only by about $2\,\delta T/T$, or 3% for 10 K at 400 °C. An error in the temperature *steps* enters in full: if a 40 K range is really 36 K, $Q$ is wrong by 10%. Before you trust a value, compare it with one for bulk material.
 
 ---
 
@@ -105,7 +105,7 @@ A diffraction-contrast movie gives position against time for single dislocations
 - **Local stress** from the curvature of a pinned segment (Lecture 1).
 - **Strain rate** from the Orowan relation $\dot\varepsilon=\rho_m b\bar v$, which links the movie to a bulk deformation test through the mobile density $\rho_m$.
 
-Remember invisibility: a dislocation with $\mathbf g\cdot\mathbf b=0$ is moving through your field of view unseen. Record the diffraction condition of every movie, and repeat with a second $\mathbf g$ (Chapter 02).
+Remember invisibility: a dislocation with $\mathbf g\cdot\mathbf b=0$ can move through your field of view unseen, or with only weak residual contrast if it has edge character and $\mathbf g\cdot(\mathbf b\times\mathbf u)\neq0$. Record the diffraction condition of every movie, and repeat with a second $\mathbf g$ (Chapter 02).
 
 ---
 

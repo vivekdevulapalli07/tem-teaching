@@ -46,7 +46,7 @@ $$
 
 Here $N$ is the number of incident electrons per area and $\bar S$ the mean output signal. For a perfect counter, with Poisson noise only, $\mathrm{SNR}^2_{\rm in}=N$.
 
-DQE has a direct meaning: **a detector with DQE 0.5 needs twice the dose to give the same image**. MTF alone can mislead. You can sharpen any image in software and raise its MTF to 1, but the noise rises with it and DQE does not change. No processing after readout can increase DQE.
+DQE has a direct meaning: **a detector with DQE 0.5 needs twice the dose to give the same image**. MTF alone can mislead. You can sharpen any image in software and raise its MTF to 1, but the noise rises with it and DQE does not change. No filtering of the finished image can increase DQE. (Electron counting, Section 3, can, because it works on single events in the raw frames before they are added.)
 
 The highest frequency a pixel grid can carry is the Nyquist frequency, one cycle per two pixels. There even an ideal square pixel has $\mathrm{MTF}=2/\pi=0.64$, and its DQE is about 0.4. That is why people who need every electron work at a magnification where the detail of interest lies near half Nyquist.
 

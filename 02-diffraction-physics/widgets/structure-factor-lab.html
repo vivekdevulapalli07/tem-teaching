@@ -613,6 +613,16 @@
     updateLabels(s);
     drawRealSpace(s, atoms);
     drawReciprocal(s, atoms);
+    updateReadout();
+  }
+
+  // the reflection last hovered; its readout must follow the sliders
+  let hovered = null;
+  function updateReadout() {
+    if (!hovered) return;
+    const [hR, kR] = hovered;
+    const Ipeak = intensity(lastAtoms, lastS, hR, kR) / lastMaxI;
+    readout.innerHTML = `Nearest reflection <b>(${hR}, ${kR})</b>: relative intensity <b>${(Ipeak * 100).toFixed(Ipeak >= 1e-6 && Ipeak < 0.005 ? 3 : 1)}%</b>${Ipeak < 1e-6 ? ' — <b>forbidden</b> by destructive interference between the two basis atoms.' : Ipeak < 0.005 ? ' — weak but <b>not forbidden</b>: the two basis atoms do not cancel completely.' : '.'}`;
   }
 
   reciCanvas.addEventListener('mousemove', (e) => {
@@ -635,7 +645,8 @@
       note = Ipeak < 1e-6 ? ' — systematically absent' : ` — peak (h,k)=(${hR},${kR})`;
     }
     tooltip.textContent = `h=${hf.toFixed(2)}, k=${kf.toFixed(2)}  I=${pct}%${note}`;
-    readout.innerHTML = `Nearest reflection <b>(${hR}, ${kR})</b>: relative intensity <b>${(Ipeak * 100).toFixed(Ipeak >= 1e-6 && Ipeak < 0.005 ? 3 : 1)}%</b>${Ipeak < 1e-6 ? ' — <b>forbidden</b> by destructive interference between the two basis atoms.' : Ipeak < 0.005 ? ' — weak but <b>not forbidden</b>: the two basis atoms do not cancel completely.' : '.'}`;
+    hovered = [hR, kR];
+    updateReadout();
   });
   reciCanvas.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
 
