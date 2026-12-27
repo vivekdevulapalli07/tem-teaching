@@ -33,7 +33,7 @@ The rest of this lecture goes through the main holder types with these questions
 What to watch for:
 
 - **Temperature.** Chip calibrations rely on the resistance of the heater. A lamella that touches the membrane only at its welds can be cooler than the chip. Check with an internal standard: a known melting point, a phase transition, or lattice expansion measured by diffraction.
-- **Gas changes everything.** Convection and conduction carry heat away, so a calibration made in vacuum does not hold in a gas cell.
+- **Gas changes everything.** Gas carries heat away. A calibration of temperature against heater current or power, made in vacuum, therefore fails in a gas cell. Feedback on the heater resistance still holds the *heater* at the set temperature, but the temperature map changes, and the specimen can be cooler than the heater.
 - **Surfaces.** Evaporation and surface diffusion speed up in vacuum. Small precipitates near a surface can dissolve or coarsen in ways the bulk never shows.
 - **Quench rate.** Fast cooling is one of the best reasons to use a chip: you can freeze a state and examine it without time pressure.
 
@@ -51,7 +51,7 @@ $$
 
 to within a factor set by the line tension. With $\mu=26$ GPa and $b=0.286$ nm (Al), a radius of 150 nm means about 50 MPa.
 
-In a thin foil, dislocations feel image forces that pull them to the surfaces, and long-range pile-ups cannot form. Mechanisms such as cross-slip, pinning and source operation can be observed directly. Bulk flow stresses should not be read off a foil.
+In a thin foil, dislocations feel image forces that pull them to the surfaces. Pile-ups still form, for example at grain boundaries, but the free surfaces screen their long-range stress, so the back stress differs from bulk. Mechanisms such as cross-slip, pinning and source operation can be observed directly. Bulk flow stresses should not be read off a foil.
 
 ---
 

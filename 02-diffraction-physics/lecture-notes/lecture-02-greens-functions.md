@@ -64,7 +64,7 @@ $$
 
 Look at the surfaces of constant phase. For the first term, phase is constant when $kr-\omega t = \text{const}$, i.e. $r$ *increases* with $t$ — a wavefront expanding outward from the source. For the second term, $r$ *decreases* with $t$ — a wavefront converging inward, arriving at the source from infinity, timed perfectly to vanish exactly as it gets there. The second solution isn't wrong mathematically; it's just not what a real source does. A real source (a speaker turning on, an atom scattering a beam) creates disturbance that spreads *away* from it, not disturbance that was already converging in from the universe beforehand.
 
-This causality requirement — *waves radiate outward from their sources, not inward from infinity* — is called the **Sommerfeld radiation condition**, and it is what selects $A=1,\ B=0$:
+This causality requirement — *waves radiate outward from their sources, not inward from infinity* — is called the **Sommerfeld radiation condition**, and it is what selects $B=0$. The delta function then fixes $A=-1/4\pi$:
 
 $$
 \boxed{\ G(\mathbf{r},\mathbf{r}') = -\frac{e^{ik|\mathbf{r}-\mathbf{r}'|}}{4\pi\,|\mathbf{r}-\mathbf{r}'|}\ }.
@@ -125,5 +125,5 @@ We now have, in closed form, the response of the Helmholtz operator to a point p
 
 1. Verify the $k\to0$ limit explicitly: take $G(\mathbf{r},\mathbf{r}')=-\dfrac{e^{ik|\mathbf{r}-\mathbf{r}'|}}{4\pi|\mathbf{r}-\mathbf{r}'|}$ and confirm it reduces to the electrostatic Green's function as $k\to 0$.
 2. Suppose two point sources of equal strength sit a distance $d$ apart, both driven at the same frequency (in phase). Using the superposition integral, write down $u_p(\mathbf{r})$ explicitly as a sum of two spherical wavelets, and identify the condition on $d$, $k$, and the observation direction under which the two wavelets interfere constructively far away. (This is the two-slit/two-atom interference pattern, derived from first principles rather than assumed.)
-3. Redo the radial derivation in Section 2 for the 1D Helmholtz equation, $u''(x) + k^2 u(x) = \delta(x)$. You should find $G(x) = \dfrac{i}{2k}e^{ik|x|}$ (no $1/r$ decay, because energy spreads over a point in 1D rather than a growing sphere). Confirm this is finite everywhere, unlike the 3D case which diverges at $r=0$ — why is that divergence not a physical problem?
+3. Redo the radial derivation in Section 2 for the 1D Helmholtz equation, $u''(x) + k^2 u(x) = \delta(x)$. You should find $G(x) = -\dfrac{i}{2k}e^{ik|x|}$ (no $1/r$ decay, because energy spreads over a point in 1D rather than a growing sphere). Confirm this is finite everywhere, unlike the 3D case which diverges at $r=0$ — why is that divergence not a physical problem?
 4. Explain, in one or two sentences and without equations, why "outgoing" is the physically sensible choice for a Green's function but would *not* necessarily be the sensible choice if you were instead solving a *time-reversed* problem (e.g. designing a lens that focuses a wave down onto a point).

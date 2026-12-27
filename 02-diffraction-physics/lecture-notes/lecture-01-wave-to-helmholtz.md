@@ -15,7 +15,7 @@ By the end of this lecture you should be able to:
 
 # 1. Why a "wave equation" at all
 
-Many physical quantities that oscillate in space and time — the displacement of a string, pressure in air, the transverse electric field, the electron wavefunction — obey a second-order PDE of the same generic shape:
+Many physical quantities that oscillate in space and time — the displacement of a string, pressure in air, the transverse electric field — obey a second-order PDE of the same generic shape:
 
 $$
 \nabla^2 U(\mathbf{r}, t) - \frac{1}{c^2}\,\frac{\partial^2 U(\mathbf{r}, t)}{\partial t^2} = S(\mathbf{r}, t) .
@@ -23,7 +23,9 @@ $$
 
 Here $U$ is whatever field we're tracking, $c$ is the speed at which disturbances propagate in the medium, and $S(\mathbf{r}, t)$ is a **source** — something external injecting energy or disturbance into the field. If $S = 0$ the field only ever does what it was already doing (initial conditions ringing out); if $S \neq 0$, something is actively driving it.
 
-This single equation describes wildly different physics depending on what $U$, $c$, and $S$ represent — that universality is exactly why it's worth studying the equation once, abstractly, rather than re-deriving "wave behaviour" separately for sound, light, and electrons.
+This single equation describes wildly different physics depending on what $U$, $c$, and $S$ represent — that universality is exactly why it's worth studying the equation once, abstractly, rather than re-deriving "wave behaviour" separately for sound and light.
+
+The electron wavefunction is a special case. Its time-dependent equation, the Schrödinger equation, is first order in time, and there is no fixed speed $c$. But a state of definite energy obeys the same *spatial* equation as sound and light do at one frequency, and Section 4 shows this. That spatial equation is all we need in this module.
 
 ---
 
@@ -75,7 +77,7 @@ Keep $f(\mathbf{r})$: something at each point $\mathbf{r}$ is actively injecting
 
 The mathematical structure is identical in all three: a field obeying the *free* wave equation everywhere **except** where the source term is nonzero, and matching smoothly onto free waves far from the source. This is precisely the situation you are in every time an electron beam hits a specimen: free propagation in vacuum, then a localized region (the atom, the crystal) where the field is being "pushed" by the potential.
 
-*(This is where the general theory earns its keep for us: once we know how to solve $(\nabla^2+k^2)u=f$ for **any** localized source $f$, we can plug in $f = -\text{(atomic potential term)}$ and get scattered electron waves for free — no separate theory needed. That derivation is Lecture 2.)*
+*(This is where the general theory earns its keep for us: once we know how to solve $(\nabla^2+k^2)u=f$ for **any** localized source $f$, we can plug in $f = \frac{2m}{\hbar^2}V\psi$ (Section 4) and get the scattered electron wave. One complication remains: this source contains the unknown $\psi$ itself, which Lecture 3 deals with. The derivation starts in Lecture 2.)*
 
 ---
 
@@ -114,6 +116,8 @@ f(\mathbf{r}) = \frac{2m}{\hbar^2}\, V(\mathbf{r})\, \psi(\mathbf{r}).
 $$
 
 Read this the way you'd read Section 3's table: $k$ is fixed by how fast the electron is (its beam energy — a knob you control at the gun), and the potential $V(\mathbf{r})$ of every atom in the specimen is the *source* driving deviations away from a free plane wave. Where $V=0$ (vacuum), $\psi$ just satisfies the homogeneous equation and propagates as a free wave. Where $V\neq0$ (inside/near an atom), the atom acts exactly like the loudspeaker or the antenna in Section 3: it locally drives the field, and that driving is what produces a scattered wave radiating outward from the atom.
+
+**At TEM voltages the electron is relativistic.** The equation keeps the same form if you replace $m$ by $\gamma m_0$ and take $k$ from $\hbar^2k^2 = 2m_0E\,(1+E/2m_0c^2)$, where $E$ is the kinetic energy (Chapter 01, Lecture 1). Read every $m$ and $k$ in this module that way. Without the correction the wavelength at 200 kV comes out 9% too long.
 
 **Two things to notice, because they matter for every later lecture:**
 

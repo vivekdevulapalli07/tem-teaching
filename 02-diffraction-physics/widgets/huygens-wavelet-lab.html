@@ -125,7 +125,7 @@
 <div class="hw-root">
   <div class="hw-header">
     <h1>Huygens Wavelet Lab</h1>
-    <p>Click anywhere to place a point source. Each one radiates the Green's function's wavelet, circular here because the picture is two-dimensional — the exact "response to a point push" from Lecture 2 — and every pattern you see here is nothing but those wavelets added together.</p>
+    <p>Click anywhere to place a point source. Each one radiates the Green's function's wavelet, circular here because the picture is two-dimensional — the two-dimensional version of the "response to a point push" from Lecture 2 — and every pattern you see here is nothing but those wavelets added together.</p>
   </div>
 
   <div class="hw-presets" role="group" aria-label="Presets">
@@ -172,7 +172,7 @@
   </div>
 
   <div class="hw-formula">
-    Every source contributes a wavelet whose amplitude falls off as it spreads out — the same <b style="color:var(--text-primary)">Green's function</b> shape from Lecture 2, in its 2D form. The total field is their sum, exactly the superposition integral applied to discrete point sources:
+    Every source contributes a wavelet whose amplitude falls off as it spreads out — the same <b style="color:var(--text-primary)">Green's function</b> shape from Lecture 2, in its 2D form (accurate beyond about one wavelength from the source). The total field is their sum, exactly the superposition integral applied to discrete point sources:
     <span class="eq">u(x, t) &prop; &Sigma;<sub>j</sub> (1/&radic;r<sub>j</sub>)&middot;cos(k&middot;r<sub>j</sub> &minus; &omega;t + &phi;<sub>j</sub>)</span>
     Switch to the interference pattern to see the time-averaged intensity instead — the fixed bright/dark fringes a detector would actually record:
     <span class="eq">I(x) &prop; |&Sigma;<sub>j</sub> (1/&radic;r<sub>j</sub>)&middot;e<sup>i(k&middot;r<sub>j</sub> + &phi;<sub>j</sub>)</sup>|&sup2;</span>

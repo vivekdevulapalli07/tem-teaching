@@ -157,14 +157,16 @@ function show(){const z=(a,n,cv)=>{let m=0,s=0;const c=[];for(let j=n>>3;j<n-(n>
  out('imc',`${nf} frames`);out('icc',$('sr').checked?'Counted, super-resolution':'Counted')}
 // response and DQE(0) from simulated flat fields
 let curve=null;const rate=[.002,.005,.01,.02,.04,.08,.15,.3,.6,1.2,2.5];
-function flat(){rnd=mulberry(17);const n=64,B=16,G=48/B,s=DET[det].s,th=num('th'),a=new Float32Array(n*n),R=[];
- for(const r of rate){const F=r<.02?600:220,c=[];for(let f=0;f<F;f++){a.fill(0);const m=poisson(r*n*n);for(let e=0;e<m;e++)splat(a,n,rnd()*n,rnd()*n,charge(),s);noise(a);const bc=new Float64Array(G*G);
+let flatKey='';
+function flat(){const key=det+num('th');if(key===flatKey)return;flatKey=key;rnd=mulberry(17);const n=64,B=16,G=48/B,s=DET[det].s,th=num('th'),a=new Float32Array(n*n),R=[];
+ for(const r of rate){const F=r<.02?2400:r<.2?900:220,c=[];for(let f=0;f<F;f++){a.fill(0);const m=poisson(r*n*n);for(let e=0;e<m;e++)splat(a,n,rnd()*n,rnd()*n,charge(),s);noise(a);const bc=new Float64Array(G*G);
    count(a,n,th,(x,y)=>{const u=Math.floor((x-8)/B),v=Math.floor((y-8)/B);if(u>=0&&v>=0&&u<G&&v<G)bc[v*G+u]++});for(let k=0;k<G*G;k++)c.push(bc[k])}
   const st=v=>{const m=v.reduce((x,y)=>x+y,0)/v.length;return[m,v.reduce((x,y)=>x+(y-m)**2,0)/v.length]};R.push({n:r*B*B,c:st(c)})}
- // slope of the counting response from a smooth fit between neighbouring rates
+ // slope of the counting response: derivative of the parabola through three neighbouring, unevenly spaced rates
+ const slope=(p,o,x)=>{const a=o.n-p.n,b=x.n-o.n;if(!a||!b)return(x.c[0]-p.c[0])/(x.n-p.n);return-b/(a*(a+b))*p.c[0]+(b-a)/(a*b)*o.c[0]+a/(b*(a+b))*x.c[0]};
  // integrating DQE(0) from the formula in lecture 1; var(ln z²) = π²/2
  const cv2=(DET[det].w/(1+1.27*DET[det].w))**2*PI*PI/2;
- curve=R.map((o,i)=>{const p=R[Math.max(0,i-1)],x=R[Math.min(R.length-1,i+1)],sl=i===0?(x.c[0]-o.c[0])/(x.n-o.n):(x.c[0]-p.c[0])/(x.n-p.n);return{r:rate[i],frac:o.c[0]/o.n,dc:sl>0?sl*sl*o.n/Math.max(1e-9,o.c[1]):0,dq:1/(1+cv2+DET[det].rn**2/rate[i])}})}
+ curve=R.map((o,i)=>{const p=R[Math.max(0,i-1)],x=R[Math.min(R.length-1,i+1)],sl=slope(p,o,x);return{r:rate[i],frac:o.c[0]/o.n,dc:sl>0?sl*sl*o.n/Math.max(1e-9,o.c[1]):0,dq:1/(1+cv2+DET[det].rn**2/rate[i])}})}
 const interp=(k,x)=>{const l=Math.log(x);if(x<=rate[0])return curve[0][k];for(let i=1;i<rate.length;i++)if(x<=rate[i]){const a=Math.log(rate[i-1]),f=(l-a)/(Math.log(rate[i])-a);return curve[i-1][k]*(1-f)+curve[i][k]*f}return curve[rate.length-1][k]};
 function draw(){const n=perF();out('dro',(10**num('dr')).toPrecision(2)*1+' e⁻/px/s');out('fpso',(10**num('fps')).toFixed(0)+' frames/s');out('exo',(10**num('ex')).toPrecision(2)*1+' e⁻/px');out('tho',num('th').toFixed(2)+' × mean charge');
  // one frame at the current rate, with a fixed random seed so that it only changes when settings do

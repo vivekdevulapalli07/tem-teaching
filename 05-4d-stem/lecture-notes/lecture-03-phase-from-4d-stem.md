@@ -34,7 +34,7 @@ $$
 \langle\mathbf k\rangle = \sum_{\mathbf k} \mathbf k\, I(\mathbf r_p,\mathbf k).
 $$
 
-$I$ is normalised to 1. In quantum mechanics this is the expectation value of the momentum operator, $\langle\mathbf k\rangle=\frac{1}{2\pi i}\int\psi^*\nabla\psi\,d^2r$. Insert the exit wave. The gradient acts on the probe and on the phase factor. For a symmetric probe the first part vanishes, and the second gives
+$I$ is normalised to 1. In quantum mechanics this is the expectation value of the momentum operator, $\langle\mathbf k\rangle=\frac{1}{2\pi i}\int\psi^*\nabla\psi\,d^2r$. Insert the exit wave. The gradient acts on the probe and on the phase factor. The first part is the centre of mass of the pattern without a specimen. It vanishes when the aperture is evenly filled and centred, whatever the aberrations of the probe. The second gives
 
 $$
 \boxed{\ \langle\mathbf k\rangle(\mathbf r_p) = \frac{\sigma}{2\pi}\int |\psi_{\rm probe}(\mathbf r-\mathbf r_p)|^2\,\nabla V_p(\mathbf r)\,d^2r\ }
@@ -98,7 +98,7 @@ The price is a dataset with enough overlap and known positions, a long computati
 
 # Recitation / self-check questions
 
-1. Carry out the derivation of Section 2. Where do you use that the probe is symmetric? What does a probe with coma add to $\langle\mathbf k\rangle$?
+1. Carry out the derivation of Section 2. Where do you use that the aperture is centred? Show that coma adds nothing to $\langle\mathbf k\rangle$ in vacuum. What does it change in the boxed formula?
 2. A uniform field $E$ over a thickness $t$ deflects the beam by an angle of about $\lambda\sigma Et/2\pi$. Evaluate it for a p–n junction with 1 V across 50 nm in a 100 nm foil at 300 kV. Is it larger or smaller than a typical convergence angle?
 3. In the lab, place the probe on a Sr column. Why is the centre of mass zero even though the field near the nucleus is enormous?
 4. At which dose does oxygen disappear from ADF, from iCoM and from dCoM? Relate the order to Section 3.

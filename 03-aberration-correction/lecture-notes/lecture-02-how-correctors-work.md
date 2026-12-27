@@ -68,7 +68,7 @@ $$
 \boxed{\ C_3^{\rm corr} = -\tfrac23\,|k|^2 L^3 f^4\ }
 $$
 
-**Worked example.** For $f=1.7$ mm and $L=30$ mm, cancelling 1.2 mm needs $k\approx 2.8\times10^{6}\ \mathrm{m^{-2}}$. At 300 kV and 5 mm from the axis this is a field of about 0.15 T, which an ordinary iron-core multipole can supply. The hard part is stability: $C_3^{\rm corr}$ goes as current squared, so a relative current drift of $10^{-3}$ already changes $C_3$ by 2.4 µm.
+**Worked example.** For $f=1.7$ mm and $L=30$ mm, cancelling 1.2 mm needs $k\approx 2.8\times10^{6}\ \mathrm{m^{-3}}$. At 300 kV and 5 mm from the axis this is a field of about 0.15 T, which an ordinary iron-core multipole can supply. The hard part is stability: $C_3^{\rm corr}$ goes as current squared, so a relative current drift of $10^{-3}$ already changes $C_3$ by 2.4 µm.
 
 **Interactive.** Open the [Hexapole Corrector Lab](../widgets/hexapole-corrector-lab.html). Follow the ring of rays through hexapole 1 and watch hexapole 2 remove the triangle. Then rotate hexapole 2 by a few tenths of a degree.
 

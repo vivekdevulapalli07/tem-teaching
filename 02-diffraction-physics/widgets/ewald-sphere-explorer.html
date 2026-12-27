@@ -327,6 +327,7 @@
 
     lastPoints = points;
     lastK = kMag; lastC = C; lastScale = scale; lastCx = cx; lastCy = cy;
+    updateHover();
   }
 
   function withAlpha(hex, alpha) {
@@ -350,6 +351,26 @@
     ctx.fill();
   }
 
+  // the reflection last hovered; tooltip and readout follow it when the lattice turns
+  let hovered = null;
+  function updateHover() {
+    if (!hovered) return;
+    const p = lastPoints.find(q => q.h === hovered[0] && q.k === hovered[1]);
+    if (!p) {
+      hovered = null;
+      tooltip.classList.remove('visible');
+      readout.textContent = 'Hover a reciprocal lattice point to read its excitation error.';
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    tooltip.style.left = (lastCx + p.x * lastScale) / canvas.width * rect.width + 'px';
+    tooltip.style.top = (lastCy - p.y * lastScale) / canvas.height * rect.height + 'px';
+    const sRel = (p.s / (2 * Math.PI)).toFixed(2);
+    const status = p.hit ? 'on Bragg condition' : 'off Bragg condition';
+    tooltip.textContent = `(h,k)=(${p.h},${p.k})  s_g=${sRel}×2π/a  ${status}`;
+    readout.innerHTML = `Reflection <b>(${p.h}, ${p.k})</b>: excitation error <b>s<sub>g</sub> = ${sRel} &times; 2&pi;/a</b> &mdash; <b>${status}</b>.`;
+  }
+
   canvas.addEventListener('mousemove', (e) => {
     const rect = canvas.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width * canvas.width;
@@ -364,15 +385,9 @@
       tooltip.classList.remove('visible');
       return;
     }
-    const cssX = nearest.qx / canvas.width * rect.width;
-    const cssY = nearest.qy / canvas.height * rect.height;
-    tooltip.style.left = cssX + 'px';
-    tooltip.style.top = cssY + 'px';
+    hovered = [nearest.p.h, nearest.p.k];
     tooltip.classList.add('visible');
-    const sRel = (nearest.p.s / (2 * Math.PI)).toFixed(2);
-    const status = nearest.p.hit ? 'on Bragg condition' : 'off Bragg condition';
-    tooltip.textContent = `(h,k)=(${nearest.p.h},${nearest.p.k})  s_g=${sRel}×2π/a  ${status}`;
-    readout.innerHTML = `Reflection <b>(${nearest.p.h}, ${nearest.p.k})</b>: excitation error <b>s<sub>g</sub> = ${sRel} &times; 2&pi;/a</b> &mdash; <b>${status}</b>.`;
+    updateHover();
   });
   canvas.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
 

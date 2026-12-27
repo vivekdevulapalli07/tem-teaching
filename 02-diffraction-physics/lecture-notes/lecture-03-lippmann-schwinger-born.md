@@ -72,6 +72,8 @@ $$
 |\mathbf{r}-\mathbf{r}'| = \sqrt{r^2 - 2\mathbf{r}\cdot\mathbf{r}' + r'^2} \approx r - \hat{\mathbf{r}}\cdot\mathbf{r}' \qquad (r'\ll r).
 $$
 
+The next term, about $r'^2/2r$, may be dropped from the phase only if $k r'^2/2r \ll 1$. This is the **Fraunhofer condition**, $r \gg r'^2/\lambda$, and it is much stricter than $r \gg r'$. For $r' = 1$ µm at 200 kV, $r'^2/\lambda$ is already 0.4 m. A TEM does not need such distances, because the objective lens brings the far field to its back focal plane (Chapter 01, Lecture 4).
+
 Geometrically: from far away, all the little path-length differences from different points $\mathbf{r}'$ in the source collapse to a single number, the projection of $\mathbf{r}'$ onto the line of sight $\hat{\mathbf{r}}$ — exactly the geometry behind Fraunhofer diffraction in any optics course, now derived for the *same reason* it always is: distant observation turns spherical wavefronts locally into plane wavefronts.
 
 With this, the outgoing spherical wave factorises:

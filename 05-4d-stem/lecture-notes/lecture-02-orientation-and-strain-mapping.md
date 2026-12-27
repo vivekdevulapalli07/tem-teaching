@@ -24,7 +24,7 @@ $$
 s_{\mathbf g} \approx \mathbf g\cdot\hat{\mathbf z} - \frac{\lambda g^2}{2}, \qquad |s_{\mathbf g}| \lesssim \frac1t .
 $$
 
-For each possible zone axis $\hat{\mathbf z}$ this gives a list of spots with positions and expected intensities, a **template**. Crystal symmetry limits the zone axes to one triangle, for cubic crystals between [001], [101] and [111]. At 1° spacing that is roughly a thousand templates.
+Here $\hat{\mathbf z}$ is the zone axis, pointing up towards the electron source, and $s_{\mathbf g}$ is positive when $\mathbf g$ lies inside the Ewald sphere. For each possible zone axis this gives a list of spots with positions and expected intensities, a **template**. Crystal symmetry limits the zone axes to one triangle, for cubic crystals between [001], [101] and [111]. At 1° spacing that is roughly a thousand templates.
 
 ---
 
@@ -78,7 +78,7 @@ In the lab, with 40 nm of CeO$_2$, switching on 0.8° of precession raises the c
 
 - **180° ambiguity.** A pattern from one zone-axis plane has an inversion centre (Friedel's law), so spots alone cannot distinguish some pairs of orientations. Tilting, higher-order Laue zones or precession data can.
 - **Precision.** Spot patterns change slowly as the crystal tilts, so typical precision is a few tenths of a degree to 1°. Kikuchi lines, which are fixed to the crystal, do far better in thicker foils.
-- **Overlap.** Two grains on top of each other give two patterns added together. Subtract the first match and search again, or limit the grain size to the foil thickness.
+- **Overlap.** Two grains on top of each other give two patterns added together. Subtract the first match and search again, or make the foil thinner than the grain size, so that most columns contain a single grain.
 - **Pseudosymmetry.** Two phases with nearly the same lattice spacings will be confused. Include every phase you suspect, and check the reliability of the phase as well as of the orientation.
 
 Compared with EBSD in the SEM, the spatial resolution is one to two orders of magnitude better, and the angular precision usually worse.
